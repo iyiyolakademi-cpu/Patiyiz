@@ -6688,6 +6688,7 @@ function patiInsightsChange(now,prev){
  (delta>0?'↗':delta<0?'↘':'→')+' '+patiInsightsPct(now,prev)+'</span>';
 }
 function patiCreatorPreviewHTML(){
+ if(bucheeDemoEnabled)return '<button type="button" class="pati-profile-insights-preview bc8-insights-panel" data-action="pati-insights" aria-label="İstatistiklerini aç"><span><strong>Profesyonel pano</strong><small><span id="pati-profile-insights-arrow" class="pati-profile-insights-arrow" aria-hidden="true">→</span> Son 30 günde <span id="pati-profile-insights-value" class="pati-profile-insights-value">—</span> profil ziyareti.</small></span></button>';
  return '<button type="button" class="pati-profile-insights-preview" data-action="pati-insights" aria-label="İstatistiklerini aç">'+
  '<span><strong>İstatistikler</strong><small>Son 30 gün · Sana özel</small></span>'+
  '<span class="pati-profile-insights-value" id="pati-profile-insights-value">—</span>'+
@@ -7299,6 +7300,7 @@ async function bucheeLoadProfileAlbums(owner,host){
    '<span class="buchee-album-name" title="'+esc(album.title)+'">'+esc(album.title)+'</span></button>'
   ).join('')+
   (own?'<button type="button" class="buchee-album-open buchee-album-add" '+cardStyle+' data-action="buchee-album-edit" aria-label="Yeni albüm"><span class="buchee-album-cover" '+coverStyle+' aria-hidden="true">'+ico('plus')+'</span><span class="buchee-album-name">Yeni</span></button>':'')+'</div>';
+ if(bucheeDemoEnabled&&own){const strip=host.querySelector('.buchee-album-strip'),add=strip?.querySelector('.buchee-album-add');if(add)strip.prepend(add)}
 }
 function bucheeStoryAlbumOptions(tile){
  if(tile.dataset.owner!==me?.id)return;
@@ -7468,7 +7470,7 @@ async function bucheeEditStoryAlbum(albumId,archiveOnly=false){
 /* Phase 5 profile: read the existing server-confirmed wallet; never generate points locally. */
 function patiProfileWalletRefresh(){
  if(view!=='profile'||!me||profileId&&profileId!==me.id)return;
- const button=main.querySelector?.('.buchee-profile-wallet [data-action="paticoin-rewards"]');
+ const button=main.querySelector?.('.buchee-profile-wallet [data-action="paticoin-rewards"],.pati-own-profile-actions > [data-action="paticoin-rewards"]');
  const number=button?.querySelector?.('[data-buchee-wallet-value]');
  if(!button||!number)return;
  const ready=patiCoinState.ready===true;
@@ -7591,7 +7593,12 @@ function profilePage(){
  }
  if(bucheeDemoEnabled&&bucheeProfileRoot){
   if(bucheeProfileAbout&&bucheeProfileInfo?.contains(bucheeProfileAbout))bucheeProfileRoot.querySelector('.pati-ig-summary')?.after(bucheeProfileAbout);
+  const handle=bucheeProfileRoot.querySelector('.pati-ig-handle');if(handle)handle.textContent=String(p.handle||'buchee').replace(/^@/,'');
+  const bio=bucheeProfileRoot.querySelector('.pati-ig-bio');
+  if(bio){bio.classList.add('bc8-bio-collapsed');requestAnimationFrame(()=>{if(!bio.isConnected||bio.scrollHeight<=bio.clientHeight+1)return;const more=document.createElement('button');more.type='button';more.className='bc8-bio-more';more.textContent='devamı';more.setAttribute('aria-expanded','false');more.onclick=()=>{const collapsed=bio.classList.toggle('bc8-bio-collapsed');more.textContent=collapsed?'devamı':'daha az';more.setAttribute('aria-expanded',String(!collapsed))};bio.after(more)})}
   if(own){
+   const avatarBox=bucheeProfileRoot.querySelector('.pati-ig-avatar');
+   if(avatarBox){const plus=document.createElement('button');plus.type='button';plus.className='bc8-avatar-add';plus.dataset.action='story-create';plus.setAttribute('aria-label','Hikâye ekle');plus.innerHTML=ico('plus');avatarBox.append(plus)}
    const top=bucheeProfileRoot.querySelector('.pati-profile-topbar');
    if(top){const create=document.createElement('button');create.type='button';create.className='bc6-profile-create';create.dataset.action='pati-create-open';create.setAttribute('aria-label','İçerik oluştur');create.textContent='+';top.prepend(create)}
    const actions=bucheeProfileRoot.querySelector('.pati-own-profile-actions');
