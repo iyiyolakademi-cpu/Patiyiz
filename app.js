@@ -7583,8 +7583,17 @@ function profilePage(){
  const bucheeProfileInfo=bucheeProfileRoot?.querySelector('.pati-ig-info');
  const bucheeProfileAbout=bucheeProfileRoot?.querySelector('.pati-ig-about');
  const bucheeProfileStats=bucheeProfileInfo?.querySelector('.pati-ig-stats');
- if(bucheeProfileInfo&&bucheeProfileAbout&&bucheeProfileStats){
+ if(!bucheeDemoEnabled&&bucheeProfileInfo&&bucheeProfileAbout&&bucheeProfileStats){
   bucheeProfileInfo.insertBefore(bucheeProfileAbout,bucheeProfileStats);
+ }
+ if(bucheeDemoEnabled&&bucheeProfileRoot){
+  if(bucheeProfileAbout&&bucheeProfileInfo?.contains(bucheeProfileAbout))bucheeProfileRoot.querySelector('.pati-ig-summary')?.after(bucheeProfileAbout);
+  if(own){
+   const top=bucheeProfileRoot.querySelector('.pati-profile-topbar');
+   if(top){const create=document.createElement('button');create.type='button';create.className='bc6-profile-create';create.dataset.action='pati-create-open';create.setAttribute('aria-label','İçerik oluştur');create.textContent='+';top.prepend(create)}
+   const actions=bucheeProfileRoot.querySelector('.pati-own-profile-actions');
+   if(actions){const edit=actions.querySelector('[data-action="edit-profile"]');if(edit)edit.textContent='Düzenle';const wallet=actions.querySelector('[data-action="paticoin-rewards"]');if(wallet)wallet.querySelector('.buchee-profile-wallet-label').textContent='Buchee Puan';actions.insertAdjacentHTML('beforebegin',patiCreatorPreviewHTML());const share=document.createElement('button');share.type='button';share.dataset.action='profile-share';share.dataset.id=p.id;share.className='bc6-profile-share';share.textContent='Profili paylaş';if(wallet)actions.insertBefore(share,wallet);else actions.append(share)}
+  }
  }
  void syncProfileCounts(p.id);
  if(own&&typeof patiProfileWalletRefresh==='function')patiProfileWalletRefresh();
