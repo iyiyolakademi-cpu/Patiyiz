@@ -819,7 +819,7 @@ function patiRewardShowPage(){
   const recent=(patiCoinState.transactions||[]).slice(0,3);
   const walletIcon=(name)=>{const paths={history:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 2v5M16 2v5M4 10h16M8 14h4M8 17h7"/>',gift:'<rect x="3" y="10" width="18" height="11" rx="2"/><path d="M12 10v11M3 14h18M12 10c-6 0-8-2-7-5 2-4 7 1 7 5Zm0 0c6 0 8-2 7-5-2-4-7 1-7 5Z"/>',crown:'<path d="m2 8 5 4 5-7 5 7 5-4-2 12H4L2 8Z"/><path d="M4 20h16"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.8 2.8 0 0 1 5.2 1.5c0 2-2.7 2.5-2.7 4.5M12 18h.01"/>',shop:'<path d="M4 10h16l-1 11H5L4 10ZM8 10V7a4 4 0 0 1 8 0v3"/>',bank:'<path d="m3 10 9-6 9 6M4 10h16M6 11v7m4-7v7m4-7v7m4-7v7M3 21h18"/>',earn:'<circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/>'};return '<svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[name]||paths.help)+'</svg>'};
   const tile=(id,title,symbol)=>'<button type="button" class="buchee-wallet-tile" data-action="pati-rewards-section" data-id="'+id+'"><span class="buchee-wallet-tile-icon" aria-hidden="true">'+symbol+'</span><strong>'+title+'</strong></button>';
-  root.innerHTML='<div class="buchee-wallet-dashboard">'+
+  root.innerHTML='<div class="buchee-wallet-dashboard" data-balance-points="'+Math.max(0,Math.floor(Number(patiCoinState.balance)||0))+'">'+
    '<header class="buchee-wallet-top"><h1>Bakiye</h1><button type="button" data-action="pati-rewards-section" data-id="history" aria-label="İşlem geçmişi">'+walletIcon('history')+'</button></header>'+
    '<section class="buchee-wallet-balance"><span>Toplam Bakiye</span><strong>₺'+cashEquivalent+'</strong><small>'+balance+' puan karşılığı · 10 puan = 1 TL</small><p>Çekilebilir tutar, talep şartlarına ve onaya bağlıdır.</p><span class="buchee-wallet-symbol" aria-hidden="true"><svg viewBox="0 0 64 64" width="72" height="72" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M12 18V12a6 6 0 0 1 6-6h32v12"/><rect x="7" y="18" width="50" height="36" rx="7"/><path d="M57 30H43a7 7 0 0 0 0 14h14"/><circle cx="45" cy="37" r="1.5" fill="currentColor" stroke="none"/></svg></span></section>'+
    '<div class="buchee-wallet-actions"><button type="button" class="primary" data-action="pati-rewards-section" data-id="cashout">'+walletIcon('bank')+' Nakde Çevir</button><button type="button" data-action="pati-rewards-section" data-id="products">'+walletIcon('shop')+' Ödül Mağazası</button></div>'+
@@ -932,7 +932,7 @@ function patiShopPage(){
   const enough=balance>=Number(item.coins),ready=stock>0&&!pending;
   const stateText=pending?'Talebin işleniyor':stock===0?'Stok yok':stock<=3?'Son '+stock+' adet':stock+' adet stok';
   const caption=stock===0?'Ürün stok doğrulamasından sonra açılır.':'Teslimat veya destek, onay sonrasında gerçekleşir.';
-  return '<article class="pati-calm-item"><div class="pati-calm-item-art buchee-reward-photo"><img src="'+esc(m.photo)+'" alt="'+esc(m.subtitle)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer"><small>'+m.tag+'</small></div>'+
+  return '<article class="pati-calm-item" data-item-id="'+esc(item.id)+'" data-points="'+Math.max(0,Number(item.coins)||0)+'" data-stock="'+stock+'" data-pending="'+(pending?'1':'0')+'"><div class="pati-calm-item-art buchee-reward-photo"><img src="'+esc(m.photo)+'" alt="'+esc(m.subtitle)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer"><small>'+m.tag+'</small></div>'+
    '<div class="pati-calm-item-content"><h3>'+esc(item.name)+'</h3><p>'+esc(m.subtitle)+'</p><div class="pati-calm-item-state '+(ready?'is-open':'')+'">'+esc(stateText)+'</div>'+
    '<div class="pati-calm-item-bottom"><span class="pati-calm-cost"><strong>'+Number(item.coins).toLocaleString('tr-TR')+'</strong><small>puan</small></span>'+
    '<button type="button" data-action="'+(enough?'paticoin-buy':'paticoin-rewards')+'" data-id="'+esc(item.id)+'" '+(!ready?'disabled aria-disabled="true"':'')+'>'+
@@ -1273,6 +1273,7 @@ function patiEnsurePageBack(){
  btn.setAttribute('aria-label','Önceki ekrana dön');main.prepend(btn);
 }
 function render(){try{
+ if(bucheeDemoEnabled&&view!=='explore'){bc12ExploreObserver?.disconnect();bc12ExploreObserver=null;}
  document.getElementById('app-root')?.classList.toggle('buchee-not-home',view!=='home');
  document.body.classList.toggle('buchee-not-home',view!=='home');
  for(const link of document.querySelectorAll('link[data-views]:not([href])')){
@@ -3893,7 +3894,7 @@ async function patiExploreLookup(query=''){
  const uid=me.id,token=patiyizLoadToken,q=String(query).trim().slice(0,50);
  const state={owner:uid,query:q,rows:[],ready:false,loading:true,error:''};patiExploreUsers=state;
  try{
-  const safe=q.replace(/[%_,()]/g,'');
+  const safe=(bucheeDemoEnabled?q.replace(/^@/,''):q).replace(/[%_,()]/g,'');
   const requests=safe.length>=2?[
    sb.from('profiles').select('*').ilike('handle','%'+safe+'%').limit(60),
    sb.from('profiles').select('*').ilike('display_name','%'+safe+'%').limit(60)
@@ -3921,7 +3922,9 @@ function patiExploreQueueSearch(){
  if(patiExploreSearchTimer)clearTimeout(patiExploreSearchTimer);
  patiExploreSearchTimer=setTimeout(()=>{patiExploreSearchTimer=null;if(view==='explore'&&exploreTab==='users')void patiExploreLookup(search)},320);
 }
+let bc12ExploreObserver=null;
 function patiExploreLazyVideos(){
+ if(bucheeDemoEnabled){bc12ExploreObserver?.disconnect();bc12ExploreObserver=null;}
  if(typeof IntersectionObserver==='undefined')return;
  const items=[...main.querySelectorAll('.pati-explore-media-screen video[data-explore-preview]')];
  if(!items.length)return;
@@ -3930,6 +3933,7 @@ function patiExploreLazyVideos(){
   const video=entry.target;if(video.preload==='none'){video.preload='metadata';video.load?.()}observer.unobserve(video)
  }},{rootMargin:'720px 0px'});
  items.forEach(video=>observer.observe(video));
+ if(bucheeDemoEnabled)bc12ExploreObserver=observer;
 }
 function patiSearchHistoryKey(){return 'patiyiz-recent-profiles-'+(me?.id||'guest')}
 function patiRecentSearchIds(){try{const list=JSON.parse(localStorage.getItem(patiSearchHistoryKey())||'[]');return Array.isArray(list)?list.filter(x=>typeof x==='string').slice(0,15):[]}catch{return []}}
@@ -4004,7 +4008,7 @@ function bucheeExploreContentSection(){
 window.bucheeExploreRefresh=()=>{if(view==='explore'&&exploreTab==='media')explorePage()};
 function explorePage(){
  if(exploreTab==='users'){
-  const q=String(search||'').trim().toLocaleLowerCase('tr-TR');
+  const q=(bucheeDemoEnabled?String(search||'').trim().replace(/^@/,''):String(search||'').trim()).toLocaleLowerCase('tr-TR');
   const remote=typeof patiExploreUsers!=='undefined'&&patiExploreUsers.owner===me.id&&patiExploreUsers.query===String(search).trim().slice(0,50)?patiExploreUsers:null;
   const recentIds=patiRecentSearchIds();
   const demoDirectory=window.BUCHEE_OFFLINE_DEV;
@@ -6377,13 +6381,14 @@ function notificationMatches(){
    &&(!query||[n.text,notificationKinds[n.kind]?.[1]||'Etkinlik',data.profiles.find(p=>p.id===n.actor_id)?.display_name||''].join(' ').toLocaleLowerCase('tr-TR').includes(query));
  });
 }
+function bc12RelativeTime(value){const d=new Date(value),ms=Date.now()-d.getTime();if(!Number.isFinite(ms))return '';if(ms<60000)return 'Şimdi';if(ms<3600000)return Math.floor(ms/60000)+' dk';if(ms<86400000)return Math.floor(ms/3600000)+' sa';if(ms<604800000)return Math.floor(ms/86400000)+' g';return day(value)}
 function notificationRows(list){
  return list.map(n=>{
   const [symbol,label]=notificationKinds[n.kind]||['bell','Etkinlik'];
   const actor=n.actor_id?data.profiles.find(p=>p.id===n.actor_id):null;
   return '<article class="pati-alert-row pati-alert-simple '+(n.read?'is-read':'is-new')+'" data-notification-id="'+esc(n.id)+'" tabindex="0" aria-label="Bildirim">'
    +'<button type="button" class="pati-alert-entry" data-action="open-notification" data-id="'+esc(n.id)+'"><span class="pati-alert-avatar">'+(actor?avatar(actor,'s'):ico(symbol))+'</span>'
-   +'<span class="pati-alert-content"><strong class="pati-alert-title">'+esc(n.text)+'</strong><small class="pati-alert-meta">'+esc(day(n.created_at))+'</small></span>'
+   +'<span class="pati-alert-content"><strong class="pati-alert-title">'+esc(n.text)+'</strong><small class="pati-alert-meta">'+esc(bucheeDemoEnabled?bc12RelativeTime(n.created_at):day(n.created_at))+'</small></span>'
    +(n.read?'':'<span class="pati-alert-unread" aria-label="Okunmadı"></span>')+'</button><button type="button" class="pati-alert-delete" data-action="notification-delete" data-id="'+esc(n.id)+'" aria-label="Bildirimi sil" title="Bildirimi sil">'+ico('trash')+'</button></article>';
  }).join('');
 }
@@ -6438,9 +6443,9 @@ function bucheeActivityDay(d){
 }
 function notificationsPage(){
  const all=notificationVisible().filter(n=>!['pet_reminder','lost_city'].includes(n.kind));
- const list=all.filter(n=>bucheeActivityTab==='all'||bucheeActivityCategory(n)===bucheeActivityTab);
+ const list=all.filter(n=>bucheeActivityTab==='all'||(bucheeDemoEnabled&&bucheeActivityTab==='unread'?!n.read:bucheeActivityCategory(n)===bucheeActivityTab));
  const unread=all.filter(n=>!n.read).length+patiCollabPendingCount();
- const tabs=[['all','Tümü'],['likes','Beğeniler'],['follows','Takip edenler'],['comments','Yorumlar']];
+ const tabs=[['all','Tümü'],...(bucheeDemoEnabled?[['unread','Okunmamış']]:[]),['likes','Beğeniler'],['follows','Takip edenler'],['comments','Yorumlar']];
  let previous='';
  const grouped=list.map(n=>{const heading=bucheeActivityDay(n.created_at);const h=heading!==previous?'<h2 class="buchee-activity-day">'+heading+'</h2>':'';previous=heading;return h+notificationRows([n]);}).join('');
  main.innerHTML='<section class="pati-alerts notification-v2 pati-notifications-simple buchee-activity">'
@@ -6448,7 +6453,7 @@ function notificationsPage(){
  +'<nav class="buchee-activity-tabs" aria-label="Bildirim türü">'+tabs.map(([id,label])=>'<button type="button" data-action="buchee-activity-filter" data-id="'+id+'" class="'+(bucheeActivityTab===id?'active':'')+'" aria-pressed="'+(bucheeActivityTab===id?'true':'false')+'">'+label+'</button>').join('')+'</nav>'
  +(bucheeActivityTab==='all'?patiCollabInbox():'')
  +(notificationLoadError?'<p role="alert">'+esc(notificationLoadError)+'</p>':'')
- +'<div id="notification-v2-results" class="notification-v2-list">'+(notificationBusy&&!list.length?'<p role="status">Bildirimler yükleniyor…</p>':grouped||'<div class="notification-v2-empty" role="status"><h3>Henüz hareket yok</h3><p>Yeni beğeniler, takipçiler ve yorumlar burada görünecek.</p></div>')+'</div>'
+ +'<div id="notification-v2-results" class="notification-v2-list">'+(notificationBusy&&!list.length?'<p role="status">Bildirimler yükleniyor…</p>':grouped||'<div class="notification-v2-empty" role="status"><h3>'+(bucheeDemoEnabled&&bucheeActivityTab==='unread'?'Okunmamış bildirim yok':'Henüz hareket yok')+'</h3><p>'+(bucheeDemoEnabled&&bucheeActivityTab==='unread'?'Tüm yeni hareketleri Tümü sekmesinden görebilirsin.':'Yeni beğeniler, takipçiler ve yorumlar burada görünecek.')+'</p></div>')+'</div>'
  +(pageMore.notifications&&list.length?'<div class="pati-load-more">'+button('Daha eski bildirimler','load-more','data-id="notifications"')+'</div>':'')+'</section>';
 }
 
@@ -7087,13 +7092,14 @@ async function bucheePollHomeMount(){
 
 document.addEventListener('submit',function(event){if(event.target?.id!=='buchee-poll-form')return;event.preventDefault();void bucheePollCreate(event.target)},true);
 
+function bc12SettingsIcon(action,fallback){const paths={'pati-close-friends-open':'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z"/>','buchee-story-privacy':'<path d="M3 3l18 18M10 10a3 3 0 0 0 4 4M2 12s3-7 10-7 10 7 10 7a16 16 0 0 1-3 4M6 6a16 16 0 0 0-4 6s3 7 10 7a12 12 0 0 0 4-.7"/>','pati-comment-filter':'<path d="M4 5h16M7 12h10M10 19h4"/>','blocked-list':'<circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/>','buchee-account-about':'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>','buchee-account-country-edit':'<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>','buchee-reel-preference-open':'<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="white"/><circle cx="15" cy="12" r="2" fill="white"/><circle cx="10" cy="18" r="2" fill="white"/>','buchee-poll-own':'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 16v-4m4 4V7m4 9v-6"/>','logout':'<path d="M10 4H4v16h6m4-12 4 4-4 4M8 12h10"/>','delete-account-open':'<path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>'};return paths[action]?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[action]+'</svg>':fallback}
 function settingsPage(){
  void patiSafetyRefresh();
  const p=current(),privateOn=p.is_private===true,policy=p.dm_policy||'everyone';
- const link=(name,desc,act,ic)=>'<button type="button" class="pati-settings-row" data-action="'+act+'"><span class="pati-settings-icon">'+ic+'</span><span class="pati-settings-copy"><strong>'+name+'</strong><small>'+desc+'</small></span><span class="pati-settings-arrow">›</span></button>';
+ const link=(name,desc,act,ic)=>'<button type="button" class="pati-settings-row" data-action="'+act+'"><span class="pati-settings-icon">'+(bucheeDemoEnabled?bc12SettingsIcon(act,ic):ic)+'</span><span class="pati-settings-copy"><strong>'+name+'</strong><small>'+desc+'</small></span><span class="pati-settings-arrow">›</span></button>';
  const section=(title,body)=>'<section class="pati-settings-section"><h2>'+title+'</h2><div class="pati-settings-items">'+body+'</div></section>';
 
- const privateRow='<button type="button" class="pati-settings-row pati-settings-private" data-action="pati-private-toggle" role="switch" aria-checked="'+privateOn+'"><span class="pati-settings-icon">🔒</span><span class="pati-settings-copy"><strong>Gizli hesap</strong><small>Yeni takipçilerin için onay iste</small></span><span class="pati-settings-switch"></span></button>';
+ const privateRow='<button type="button" class="pati-settings-row pati-settings-private" data-action="pati-private-toggle" role="switch" aria-checked="'+privateOn+'"><span class="pati-settings-icon">'+(bucheeDemoEnabled?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>':'🔒')+'</span><span class="pati-settings-copy"><strong>Gizli hesap</strong><small>Yeni takipçilerin için onay iste</small></span><span class="pati-settings-switch"></span></button>';
  const dm='<div class="pati-settings-choice"><strong>Kimler mesaj gönderebilir?</strong><div class="pati-safety-buttons">'+[['everyone','Herkes'],['following','Takip ettiklerim'],['none','Hiç kimse']].map(([id,label])=>'<button type="button" data-action="pati-dm-policy" data-id="'+id+'" aria-pressed="'+(policy===id)+'" class="'+(policy===id?'active':'')+'">'+label+'</button>').join('')+'</div></div>';
  const privacy=privateRow+link('Yakın Arkadaşlar','Hikâyelerini kimlerin göreceğini seç','pati-close-friends-open','★')+link('Hikâyeyi gizle','Göremeyecek kişileri seç','buchee-story-privacy','⊘')+dm+link('Yorum kelime filtreleri','İstemediğin kelimeleri engelle','pati-comment-filter','⊘')+link('Engellenenler','Engellediğin hesapları yönet','blocked-list','🚫');
  const security=link('Şifremi değiştir','Şifreni güvenle güncelle','settings-password','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.2"/></svg>')+'<button type="button" class="pati-settings-row" data-action="dm-receipts-toggle" role="switch" aria-checked="'+patiDmReadReceiptsEnabled()+'"><span class="pati-settings-icon">✓</span><span class="pati-settings-copy"><strong>Görüldü bilgisi</strong><small>'+(patiDmReadReceiptsEnabled()?'Açık':'Kapalı')+'</small></span><span class="pati-settings-arrow">›</span></button>'+'<button type="button" class="pati-settings-row" data-view="notifications"><span class="pati-settings-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></span><span class="pati-settings-copy"><strong>Bildirim Merkezi</strong><small>Bildirim ve cihaz ayarları</small></span><span class="pati-settings-arrow">›</span></button>';
@@ -8522,7 +8528,7 @@ function bc10Composer(root,mode,media=false){
  const snapshot=()=>fields.map(([name,el])=>[name,String(el.value||'').slice(0,el.maxLength>0?el.maxLength:12000)]);
  const saved=bc10Read(mode);
  const meaningful=rows=>rows.some(([name,value])=>!['days','category'].includes(name)&&value.trim());
- const update=()=>{const rows=snapshot();for(const [name,el] of fields){const counter=el.parentElement?.querySelector(':scope > .bc10-counter[data-for="'+name+'"]');if(counter){const n=el.value.length;counter.textContent=mode==='blog'&&name==='body'?n+' / '+el.maxLength+' · '+(el.value.trim()?el.value.trim().split(/\s+/).length:0)+' kelime · '+Math.max(1,Math.ceil((el.value.trim()?el.value.trim().split(/\s+/).length:0)/200))+' dk':n+' / '+el.maxLength}}
+ const update=()=>{const rows=snapshot();for(const [name,el] of fields){const counter=el.parentElement?.querySelector(':scope > .bc10-counter[data-for="'+name+'"]');if(counter){const n=el.value.length;counter.textContent=mode==='blog'&&name==='body'?n+' / '+el.maxLength+' · '+(el.value.trim()?el.value.trim().split(/\s+/).length:0)+' kelime · '+Math.ceil((el.value.trim()?el.value.trim().split(/\s+/).length:0)/200)+' dk':n+' / '+el.maxLength}}
  if(me?.id!==owner)return;try{if(meaningful(rows)){localStorage.setItem(key,JSON.stringify({values:Object.fromEntries(rows),updated:Date.now()}));status.textContent='Taslak kaydedildi'}else{localStorage.removeItem(key);status.textContent=''}}catch{status.textContent='Taslak kaydedilemedi · depolama iznini kontrol et'}};
  if(saved?.values&&meaningful(Object.entries(saved.values).filter(([,v])=>typeof v==='string'))){for(const [name,el] of fields){const v=saved.values[name];if(typeof v==='string'&&(!el.maxLength||el.maxLength<0||v.length<=el.maxLength))el.value=v}status.textContent='Önceki taslak yüklendi'}
  else status.textContent='';
@@ -8534,7 +8540,7 @@ function bc10Composer(root,mode,media=false){
  if(mode==='text'&&!media){const field=root.querySelector('textarea[name="body"]');if(field){field.placeholder='Ne düşünüyorsun?';field.setAttribute('aria-label','Twit metni');const wrapper=field.closest('.pati-field');const label=wrapper?.querySelector('label');if(label)label.classList.add('bc11-visually-hidden');const identity=document.createElement('div');identity.className='bc11-author';identity.innerHTML=avatar(profile(me.id))+'<span>'+esc(profile(me.id).display_name||'Buchee üyesi')+'</span>';wrapper?.before(identity)}}
  if(mode==='blog'&&!media){const intro=root.querySelector('.buchee-blog-editor-intro');if(intro)intro.hidden=true}
  if(mode==='question'&&!media){const intro=root.querySelector('.pati-community-form-intro');if(intro)intro.hidden=true;const title=root.querySelector('[name="title"]');if(title)title.placeholder='Sorun nedir?';const body=root.querySelector('[name="body"]');if(body)body.placeholder='Biraz daha ayrıntı ver…'}
- if(mode==='poll'&&!media){const optional=[2,3].map(i=>root.querySelector('[name="option'+i+'"]')?.closest('label')).filter(Boolean);const add=document.createElement('button');add.type='button';add.className='bc11-poll-add';add.textContent='+ Seçenek ekle';const refresh=()=>{add.hidden=!optional.some(el=>el.hidden)};for(const el of optional){el.hidden=!el.querySelector('input')?.value.trim()}const last=optional.at(-1);if(last)last.after(add);add.onclick=()=>{const row=optional.find(el=>el.hidden);if(row){row.hidden=false;row.querySelector('input')?.focus()}refresh()};refresh()}
+ if(mode==='poll'&&!media){const optional=[2,3].map(i=>root.querySelector('[name="option'+i+'"]')?.closest('label')).filter(Boolean);const add=document.createElement('button');add.type='button';add.className='bc11-poll-add';add.textContent='+ Seçenek ekle';const refresh=()=>{add.hidden=!optional.some(el=>el.hidden)};for(const el of optional){el.hidden=!el.querySelector('input')?.value.trim()}const last=optional.at(-1);if(last)last.after(add);for(const row of optional){const remove=document.createElement('button');remove.type='button';remove.className='bc12-option-remove';remove.textContent='Kaldır';remove.onclick=()=>{row.querySelector('input').value='';row.hidden=true;update();refresh()};row.append(remove)}add.onclick=()=>{const row=optional.find(el=>el.hidden);if(row){row.hidden=false;row.querySelector('input')?.focus()}refresh()};refresh()}
 
  if(!media)root.querySelector('.pati-draft-controls')?.setAttribute('hidden','');
  update();
@@ -8543,7 +8549,7 @@ function bc10MediaEnhance(mode){
  if(!bucheeDemoEnabled)return;const root=document.getElementById('patiyiz-system-media');if(!root)return;
  const intro=root.querySelector('.pati-system-intro h2');if(intro)intro.textContent=mode==='story'?'Hikâyene ekle':mode==='reels'?'Video seç':'Medya seç';
  bc10Composer(root,mode,true);
- if(mode==='reels'&&window.PatiyizReelsEditor){const options=root.querySelector('.pati-system-options');if(options){const b=document.createElement('button');b.type='button';b.className='bc10-reels-studio-entry';b.innerHTML='<span class="pati-system-option-icon" aria-hidden="true">✂</span><span><strong>Reels Stüdyosu</strong><small>Klipleri kes, birleştir ve düzenle</small></span>';b.onclick=()=>{closeModal(true);compose(null,'reels',false);const f=document.getElementById('post-form');if(f)window.PatiyizReelsEditor.mount(f)};options.append(b)}}
+ if(mode==='reels'&&window.PatiyizReelsEditor){const options=root.querySelector('.pati-system-options');if(options){const b=document.createElement('button');b.type='button';b.className='bc10-reels-studio-entry';b.innerHTML='<span class="pati-system-option-icon" aria-hidden="true">✂</span><span><strong>Reels Stüdyosu</strong><small>Klipleri kes, birleştir ve düzenle</small></span>';b.onclick=()=>{closeModal(true);compose(null,'reels',false);const f=document.getElementById('post-form');if(f){window.PatiyizReelsEditor.mount(f);bc10Composer(f,'reels')}};options.append(b)}}
 }
 
 function patiDraftKey(){return 'patiyiz-social-draft-'+(me?.id||'guest')}
@@ -8658,7 +8664,7 @@ function compose(post,mode='post',autoPick=true){
  if(!post&&!story){const controls=document.createElement('div');controls.className='pati-draft-controls';controls.innerHTML='<button type="button" data-action="pati-draft-save">▤ Açıklama taslağını kaydet</button><button type="button" data-action="pati-draft-load">↺ Taslağı aç</button>';f.querySelector('.modal-content')?.appendChild(controls)}
  if(reel&&autoPick){if(!window.PatiyizReelsEditor)notify('Reels düzenleyici yüklenemedi. Sayfayı yenile.',true);else window.PatiyizReelsEditor.mount(f)}
  if(!post&&!textOnly&&autoPick)openComposerMediaPicker('gallery');
- if(!post&&(textOnly||reel&&!autoPick))bc10Composer(f,f.dataset.mode);
+ if(!post&&textOnly)bc10Composer(f,f.dataset.mode);
  if(textOnly)f.querySelector('textarea[name="body"]')?.focus();
 }
 function uploadStatus(message){const form=document.querySelector('#modal-root form');const status=form?.querySelector('.pati-upload-status');if(status){status.hidden=false;status.querySelector('span').textContent=message}const label=form?.querySelector('.modal-footer .primary-btn');if(label){label.dataset.originalText||=label.textContent;label.textContent='⏳ '+message}const camera=document.querySelector('#patiyiz-camera-screen');if(camera){const stage=camera.querySelector('#pati-camera-selected-count');if(stage)stage.textContent=message;const publish=camera.querySelector('#pati-camera-publish');if(publish?.disabled)publish.textContent='Yükleniyor…'}}
