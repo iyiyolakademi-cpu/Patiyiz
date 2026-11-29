@@ -8515,7 +8515,7 @@ function bc10Composer(root,mode,media=false){
  const fields=allowed.map(name=>[name,media?root.querySelector('#pati-system-caption'):root.querySelector('[name="'+name+'"]')]).filter(([,el])=>el);
  const host=media?root.querySelector('.pati-system-edit-panel'):root.querySelector('.modal-content')||root;
  if(!host||!fields.length)return;
- const bar=document.createElement('div');bar.className='bc10-compose-tools';
+ const bar=document.createElement('div');bar.className='bc10-compose-tools bc11-inline-tools';
  const status=document.createElement('span');status.className='bc10-draft-status';status.setAttribute('role','status');bar.append(status);
  const tools=document.createElement('div');tools.className='bc10-compose-actions';bar.append(tools);
  const btn=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;tools.append(b);return b};
@@ -8523,19 +8523,25 @@ function bc10Composer(root,mode,media=false){
  const saved=bc10Read(mode);
  const meaningful=rows=>rows.some(([name,value])=>!['days','category'].includes(name)&&value.trim());
  const update=()=>{const rows=snapshot();for(const [name,el] of fields){const counter=el.parentElement?.querySelector(':scope > .bc10-counter[data-for="'+name+'"]');if(counter){const n=el.value.length;counter.textContent=mode==='blog'&&name==='body'?n+' / '+el.maxLength+' · '+(el.value.trim()?el.value.trim().split(/\s+/).length:0)+' kelime · '+Math.max(1,Math.ceil((el.value.trim()?el.value.trim().split(/\s+/).length:0)/200))+' dk':n+' / '+el.maxLength}}
- if(me?.id!==owner)return;try{if(meaningful(rows)){localStorage.setItem(key,JSON.stringify({values:Object.fromEntries(rows),updated:Date.now()}));status.textContent='Taslak bu cihazda kaydedildi'}else{localStorage.removeItem(key);status.textContent='Taslak henüz yok'}}catch{status.textContent='Taslak kaydedilemedi · depolama iznini kontrol et'}};
+ if(me?.id!==owner)return;try{if(meaningful(rows)){localStorage.setItem(key,JSON.stringify({values:Object.fromEntries(rows),updated:Date.now()}));status.textContent='Taslak kaydedildi'}else{localStorage.removeItem(key);status.textContent=''}}catch{status.textContent='Taslak kaydedilemedi · depolama iznini kontrol et'}};
  if(saved?.values&&meaningful(Object.entries(saved.values).filter(([,v])=>typeof v==='string'))){for(const [name,el] of fields){const v=saved.values[name];if(typeof v==='string'&&(!el.maxLength||el.maxLength<0||v.length<=el.maxLength))el.value=v}status.textContent='Önceki taslak yüklendi'}
- else status.textContent='Metinler otomatik kaydedilir';
+ else status.textContent='';
  btn('Önizle',()=>bc10Preview({post:'Gönderi',text:'Twit',story:'Hikâye',reels:'Reels',blog:'Blog',poll:'Anket',question:'Soru & Cevap'}[mode],snapshot().filter(([n])=>!['days','category'].includes(n)),mode));
  btn('Taslağı sil',()=>{if(!confirm('Bu içerik türündeki metin taslağı silinsin mi?'))return;for(const [name,el] of fields){if(el.tagName!=='SELECT')el.value=''}update();status.textContent='Taslak temizlendi'});
  for(const [name,el] of fields){if(el.maxLength>0){const c=document.createElement('small');c.className='bc10-counter';c.dataset.for=name;el.after(c)}el.addEventListener('input',update);el.addEventListener('change',update)}
  host.append(bar);
- const hint=document.createElement('small');hint.className='bc10-draft-hint';hint.textContent='Yalnızca metinler saklanır; medya, efekt ve kişi seçimleri yeniden yapılır.';bar.append(hint);
+ const info=document.createElement('details');info.className='bc11-draft-info';const summary=document.createElement('summary');summary.textContent='Taslak bilgisi';const hint=document.createElement('small');hint.className='bc10-draft-hint';hint.textContent='Yalnızca metinler bu cihazda saklanır; medya ve efektler yeniden seçilir.';info.append(summary,hint);bar.append(info);
+ if(mode==='text'&&!media){const field=root.querySelector('textarea[name="body"]');if(field){field.placeholder='Ne düşünüyorsun?';field.setAttribute('aria-label','Twit metni');const wrapper=field.closest('.pati-field');const label=wrapper?.querySelector('label');if(label)label.classList.add('bc11-visually-hidden');const identity=document.createElement('div');identity.className='bc11-author';identity.innerHTML=avatar(me.id)+'<span>'+esc(profile(me.id).display_name||'Buchee üyesi')+'</span>';wrapper?.before(identity)}}
+ if(mode==='blog'&&!media){const intro=root.querySelector('.buchee-blog-editor-intro');if(intro)intro.hidden=true}
+ if(mode==='question'&&!media){const intro=root.querySelector('.pati-community-form-intro');if(intro)intro.hidden=true;const title=root.querySelector('[name="title"]');if(title)title.placeholder='Sorun nedir?';const body=root.querySelector('[name="body"]');if(body)body.placeholder='Biraz daha ayrıntı ver…'}
+ if(mode==='poll'&&!media){const optional=[2,3].map(i=>root.querySelector('[name="option'+i+'"]')?.closest('label')).filter(Boolean);const add=document.createElement('button');add.type='button';add.className='bc11-poll-add';add.textContent='+ Seçenek ekle';const refresh=()=>{add.hidden=!optional.some(el=>el.hidden)};for(const el of optional){el.hidden=!el.querySelector('input')?.value.trim()}const last=optional.at(-1);if(last)last.after(add);add.onclick=()=>{const row=optional.find(el=>el.hidden);if(row){row.hidden=false;row.querySelector('input')?.focus()}refresh()};refresh()}
+
  if(!media)root.querySelector('.pati-draft-controls')?.setAttribute('hidden','');
  update();
 }
 function bc10MediaEnhance(mode){
  if(!bucheeDemoEnabled)return;const root=document.getElementById('patiyiz-system-media');if(!root)return;
+ const intro=root.querySelector('.pati-system-intro h2');if(intro)intro.textContent=mode==='story'?'Hikâyene ekle':mode==='reels'?'Video seç':'Medya seç';
  bc10Composer(root,mode,true);
  if(mode==='reels'&&window.PatiyizReelsEditor){const options=root.querySelector('.pati-system-options');if(options){const b=document.createElement('button');b.type='button';b.className='bc10-reels-studio-entry';b.innerHTML='<span class="pati-system-option-icon" aria-hidden="true">✂</span><span><strong>Reels Stüdyosu</strong><small>Klipleri kes, birleştir ve düzenle</small></span>';b.onclick=()=>{closeModal(true);compose(null,'reels',false);const f=document.getElementById('post-form');if(f)window.PatiyizReelsEditor.mount(f)};options.append(b)}}
 }
@@ -8635,7 +8641,7 @@ function compose(post,mode='post',autoPick=true){
  if(post&&bucheeBlogParse(post.body)){bucheeBlogCompose(post);return;}
  postCropX=.5;postCropY=.5;postCropRatio=mode==='story'||mode==='reels'?'9:16':'original';postCropZoom=1;postCropIndex=0;clearPatiMediaUrls();
  const reel=!post&&mode==='reels',story=!post&&mode==='story',textOnly=!post&&mode==='text';
- const title=post?'Paylaşımı düzenle':story?'Yeni hikâye':reel?'Yeni Reels':textOnly?'Yeni yazı':'Yeni gönderi';
+ const title=post?'Paylaşımı düzenle':story?'Yeni hikâye':reel?'Yeni Reels':textOnly?(bucheeDemoEnabled?'Yeni Twit':'Yeni yazı'):'Yeni gönderi';
  const sizes=story?[['9:16','▯ Dikey'],['1:1','□ Kare'],['1.91:1','▭ Yatay']]:[['original','⬚ Orijinal'],['4:5','▯ Dikey'],['1.91:1','▭ Yatay'],['1:1','□ Kare']];
  const editor=!post&&!textOnly?'<div class="pati-media-controls" hidden><label>Fotoğrafın kadrajını düzenle</label><div class="pati-ratio-options">'+sizes.map(([key,label],i)=>'<button type="button" class="'+(i===0?'active':'')+'" data-action="post-ratio" data-id="'+key+'">'+label+'</button>').join('')+'</div><input type="hidden" name="aspect" value="'+(story?'9:16':'original')+'"><button type="button" class="pati-inline-crop-toggle" data-action="post-crop-open">Fotoğrafı kırp</button><div class="pati-crop-preview" hidden><div class="pati-crop-pages"><button type="button" data-action="post-crop-prev" aria-label="Önceki fotoğraf">‹</button><strong id="pati-crop-index">1 / 1</strong><button type="button" data-action="post-crop-next" aria-label="Sonraki fotoğraf">›</button></div><canvas id="pati-crop-canvas" width="320" height="400" aria-label="Fotoğraf kırpma önizlemesi"></canvas><p>Fotoğrafı sürükleyerek istediğin kadrajı seç.</p><label>Yakınlaştır <input type="range" name="crop_zoom" min="1" max="2.5" value="1" step="0.05"></label></div></div>':textOnly?'':'<p class="small-note">Düzenleme sırasında mevcut medya korunur.</p>';
  const flow=!post&&!textOnly?'<div class="pati-composer-flow" aria-label="Paylaşım adımları"><span><b>1</b> Medya seç</span><i>›</i><span><b>2</b> Düzenle</span><i>›</i><span><b>3</b> Paylaş</span></div>':'';
