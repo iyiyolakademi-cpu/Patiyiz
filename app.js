@@ -2347,12 +2347,12 @@ function bucheeStoryInteraction(story,kind){
     const selection=kind==='poll'?options[rows[0].option_index]:rows[0].response;
     content='<p role="status">'+(kind==='poll'?'Oyun kaydedildi.':kind==='question'?'Yanıtın kaydedildi.':'Tepkin gönderildi.')+'</p><p class="buchee-story-preview-answer">'+esc(selection)+'</p>';
    }else if(kind==='question'){
-    content='<form class="buchee-story-answer-form"><label>Yanıtın<textarea name="answer" required rows="3" maxlength="220"></textarea></label><button class="primary-btn" type="submit">Yanıtı gönder</button></form>';
+    content='<form class="buchee-story-answer-form"><label>Cevabın<textarea name="answer" required rows="4" maxlength="220" placeholder="Cevabını buraya yaz…"></textarea></label><button class="primary-btn" type="submit">Cevabı gönder</button></form>';
    }else{
     content='<div class="buchee-story-answer-options">'+options.map((label,index)=>
      '<button class="soft-btn" type="button" data-story-response="'+index+'">'+esc(label)+'</button>').join('')+'</div>';
    }
-   body.innerHTML='<h3>'+esc(title)+'</h3>'+content+'<p class="buchee-story-status" role="status" aria-live="polite"></p>';
+   body.innerHTML='<h3>'+esc(title)+'</h3>'+content+'<p class="buchee-story-status" role="status" aria-live="polite"></p>';if(bucheeDemoEnabled&&!own&&kind==='question'&&!rows.length){const field=body.querySelector('textarea');field?.focus({preventScroll:true});}
   }catch(error){
    if(active())body.innerHTML='<p role="status">Hikâye yanıtları yüklenemedi.</p><button type="button" class="soft-btn" data-story-retry>Tekrar dene</button>';
   }
@@ -6781,7 +6781,10 @@ function patiCreatorInsightsRender(){
  }else{
   const tabbar='<div class="pati-creator-tabs" role="tablist">'+tabs.map(([id,name])=>
    '<button type="button" role="tab" data-action="pati-insights-tab" data-id="'+id+'" aria-selected="'+(state.tab===id)+'">'+name+'</button>').join('')+'</div>';
-  if(state.tab==='overview'){
+  if(state.tab==='overview'&&bucheeDemoEnabled){
+   const from=new Date();from.setDate(from.getDate()-days+1);
+   body='<section class="pati-creator-overview bc7-insights-overview"><h2>Genel bakış</h2><div class="bc7-overview-list">'+kpis.map(([id,name,value,desc])=>'<button type="button" data-action="pati-insights-detail" data-id="'+id+'" class="bc7-metric"><span>'+esc(name)+'</span><span class="bc7-metric-number">'+(id==='visits'?patiInsightsChange(visits,v.profile_visits_previous):id==='followers'?patiInsightsChange(gained,v.followers_gained_previous):'')+'<b>'+patiInsightsMetric(value)+'</b><span aria-hidden="true">›</span></span></button>').join('')+'</div><section class="pati-creator-chart-card"><h3>Profil ziyaretleri</h3><p class="bc7-big-number">'+patiInsightsMetric(visits)+'</p>'+patiInsightsBarChart(patiInsightsTrend(v.daily||[],'visits'),'Profil ziyaretleri')+'</section><section class="pati-creator-chart-card"><h3>Takipçi hareketleri</h3><div class="bc7-overview-list"><button type="button" class="bc7-metric" data-action="pati-insights-detail" data-id="followers"><span>Yeni takipçiler</span><b>+'+patiInsightsMetric(gained)+'</b></button><button type="button" class="bc7-metric" data-action="pati-insights-detail" data-id="followers"><span>Takipten çıkanlar'+(complete?'':' (kayıtlı)')+'</span><b>−'+patiInsightsMetric(lost)+'</b></button></div></section>'+(!complete?'<p class="pati-creator-footnote">Takipçi kayıpları yalnızca kayıtlı dönem için gösterilir.</p>':'')+'</section>';
+  }else if(state.tab==='overview'){
    body='<section class="pati-creator-overview"><h2>Genel bakış</h2><p>Son '+days+' günün hesabına özel verileri</p>'+
     '<div class="pati-creator-kpis">'+kpis.map(([id,name,value,desc])=>
      '<button type="button" data-action="pati-insights-detail" data-id="'+id+'" class="pati-creator-stat"><span>'+name+'</span>'+
@@ -7286,12 +7289,12 @@ async function bucheeLoadProfileAlbums(owner,host){
  if(!own&&!albums.length){host.innerHTML='';return}
  const coverStyle='style="display:grid;place-items:center;width:64px;height:64px;overflow:hidden;border-radius:50%"';
  const cardStyle='style="display:grid;justify-items:center;flex:0 0 80px;width:80px;min-width:80px;padding:2px;border:0;background:transparent"';
- const actions=own?'<div class="buchee-album-actions">'+button('Arşiv','buchee-story-archive')+
+ const actions=own&&bucheeDemoEnabled?'<div class="buchee-album-actions"><details class="buchee-album-settings"><summary>Yönet</summary><div class="buchee-album-settings-list">'+button('Hikâye arşivi','buchee-story-archive')+button('Yeni öne çıkan','buchee-album-edit')+albums.map(album=>button(esc(album.title),'buchee-album-edit','data-id="'+esc(album.id)+'" aria-label="'+esc(album.title)+' albümünü düzenle"')).join('')+'</div></details></div>':own?'<div class="buchee-album-actions">'+button('Arşiv','buchee-story-archive')+
   (albums.length?'<details class="buchee-album-settings"><summary>Yönet</summary><div class="buchee-album-settings-list">'+
    albums.map(album=>button(esc(album.title),'buchee-album-edit','data-id="'+esc(album.id)+'" aria-label="'+esc(album.title)+' albümünü düzenle"')).join('')+'</div></details>':'')+'</div>':'';
  host.innerHTML='<header><h2>Öne çıkanlar</h2>'+actions+'</header>'+
   '<div class="buchee-album-strip" style="display:flex;overflow-x:auto;gap:10px">'+albums.map(album=>
-   '<button type="button" class="buchee-album-open" '+cardStyle+' data-action="'+(own?'buchee-album-options':'buchee-album-open')+'" data-id="'+esc(album.id)+'" data-owner="'+esc(owner)+'"'+(own?' aria-haspopup="dialog"':'')+'>'+
+   '<button type="button" class="buchee-album-open" '+cardStyle+' data-action="'+(own&&!bucheeDemoEnabled?'buchee-album-options':'buchee-album-open')+'" data-id="'+esc(album.id)+'" data-owner="'+esc(owner)+'"'+(own&&!bucheeDemoEnabled?' aria-haspopup="dialog"':'')+'>'+
    '<span class="buchee-album-cover" '+coverStyle+'>'+bucheeAlbumCover(coversByAlbum.get(album.id))+'</span>'+
    '<span class="buchee-album-name" title="'+esc(album.title)+'">'+esc(album.title)+'</span></button>'
   ).join('')+
