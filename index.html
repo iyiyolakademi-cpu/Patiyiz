@@ -277,7 +277,7 @@ window.BUCHEE_RELEASE="20261123-blog-content-v4";
 <script src="buchee-demo-data.js?v=14-story-tools" defer></script>
 <script src="buchee-demo-config.js?v=1" defer></script>
 <script src="buchee-story-tools.js?v=20261129-question-v7" defer></script>
-<script src="app.js?v=20261129-composer-v10" defer></script>
+<script src="app.js?v=20261129-native-composer-v11" defer></script>
 <script src="patiyiz-header-feed-menu-20261031.js?v=20261124-desktop-only-v8"></script>
 <script src="patiyiz-dm-emoji-picker-20261101.js?v=1" defer></script>
 <style id="pati-critical-mobile-feed-20261101">
@@ -1810,12 +1810,12 @@ html[data-buchee-design="demo"] body #pati-create-sheet .pati-create-choices .pa
 html[data-buchee-design="demo"] body #pati-create-sheet .pati-create-heading{touch-action:pan-x}
 html[data-buchee-design="demo"] :is(#patiyiz-system-media,#buchee-poll-dialog,#modal-root form[data-bc10]){font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#111}
 html[data-buchee-design="demo"] :is(#patiyiz-system-media,#buchee-poll-dialog,#modal-root form[data-bc10]) *{box-sizing:border-box;min-width:0}
-html[data-buchee-design="demo"] .bc10-compose-tools{display:flex!important;flex-direction:column;gap:8px;margin:14px 0 0!important;padding:12px!important;border:1px solid #e5e5e5;border-radius:12px;background:#fafafa;color:#111}
+html[data-buchee-design="demo"] .bc10-compose-tools{display:flex!important;flex-wrap:wrap;align-items:center;gap:3px 12px;margin:12px 0 0!important;padding:8px 0!important;border:0;border-top:1px solid #ededed;border-radius:0;background:transparent;color:#111}
 html[data-buchee-design="demo"] .bc10-draft-status{font-size:12px;line-height:1.35;color:#555}
-html[data-buchee-design="demo"] .bc10-compose-actions{display:flex;flex-wrap:wrap;gap:7px}
-html[data-buchee-design="demo"] .bc10-compose-actions button{flex:1 1 100px;min-height:44px!important;padding:8px 10px!important;background:white!important;border:1px solid #dedede!important;border-radius:8px!important;color:#111!important;font-size:13px!important;font-weight:600!important;box-shadow:none!important}
+html[data-buchee-design="demo"] .bc10-compose-actions{display:flex;align-items:center;gap:12px;margin-left:auto}
+html[data-buchee-design="demo"] .bc10-compose-actions button{flex:none;min-height:44px!important;padding:6px 4px!important;background:transparent!important;border:0!important;border-radius:0!important;color:#111!important;font-size:13px!important;font-weight:550!important;box-shadow:none!important}
 html[data-buchee-design="demo"] .bc10-draft-hint{font-size:11px!important;line-height:1.4!important;color:#777!important}
-html[data-buchee-design="demo"] .bc10-counter{display:block!important;text-align:right;font-size:11px!important;line-height:16px!important;color:#666!important;margin:3px 0 0!important}
+html[data-buchee-design="demo"] .bc10-counter{display:block!important;text-align:right;font-size:11px!important;line-height:15px!important;color:#888!important;margin:2px 0 0!important;font-variant-numeric:tabular-nums}
 html[data-buchee-design="demo"] #post-form[data-bc10] .pati-draft-controls[hidden]{display:none!important}
 html[data-buchee-design="demo"] #modal-root .modal:has(form[data-bc10]){background:#fff!important;color:#111!important;border:0!important;box-shadow:none!important}
 html[data-buchee-design="demo"] #modal-root .modal:has(form[data-bc10]) .modal-header{background:#fff!important;color:#111!important;border-bottom:1px solid #e6e6e6!important;padding:12px 16px!important}
@@ -1890,4 +1890,51 @@ html[data-buchee-design="demo"] #patiyiz-system-media .pati-system-options{paddi
 @media(prefers-reduced-motion:no-preference){html[data-buchee-design="demo"] #modal-root .modal:has(form[data-bc10]),html[data-buchee-design="demo"] #buchee-poll-dialog:has(#buchee-poll-form) .buchee-poll-panel{animation:bc10EditorEnter .18s ease-out both!important}}
 @keyframes bc10EditorEnter{from{opacity:.7}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){html[data-buchee-design="demo"] #modal-root .modal:has(form[data-bc10]),html[data-buchee-design="demo"] #buchee-poll-dialog:has(#buchee-poll-form) .buchee-poll-panel{animation:none!important}}
+
+/* BC11 native UI: flat surfaces, context-specific layout, no decorative cards. */
+html[data-buchee-design="demo"] .bc11-draft-info{width:100%;font-size:11px;color:#777}
+html[data-buchee-design="demo"] .bc11-draft-info summary{cursor:pointer;padding:4px 0}
+html[data-buchee-design="demo"] .bc10-draft-status:empty{display:none}
+html[data-buchee-design="demo"] .bc11-visually-hidden{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap!important;padding:0!important}
+html[data-buchee-design="demo"] #post-form[data-bc10="blog"] .buchee-blog-editor-intro[hidden],html[data-buchee-design="demo"] #question-form .pati-community-form-intro[hidden],html[data-buchee-design="demo"] #buchee-poll-form [hidden]{display:none!important}
+html[data-buchee-design="demo"] #post-form[data-bc10="text"] .bc11-author{display:flex;align-items:center;gap:9px;margin:0 0 6px;font-size:14px;font-weight:650}
+html[data-buchee-design="demo"] #post-form[data-bc10="text"] .bc11-author .avatar{width:35px!important;height:35px!important;flex:0 0 35px!important;border-radius:50%!important}
+html[data-buchee-design="demo"] #post-form[data-bc10="text"] .buchee-twit-photo-picker{background:white!important;box-shadow:none!important;border:0!important;border-radius:0!important;padding:8px 0!important;margin:6px 0!important}
+html[data-buchee-design="demo"] #post-form[data-bc10="text"] .buchee-twit-picker-head{display:none!important}
+html[data-buchee-design="demo"] #post-form[data-bc10="text"] .buchee-twit-picker-actions{display:flex!important;justify-content:flex-start!important;gap:15px!important}
+html[data-buchee-design="demo"] #post-form[data-bc10="text"] .buchee-twit-picker-actions button{display:inline-flex!important;align-items:center!important;gap:6px!important;min-height:44px!important;flex:none!important;width:auto!important;padding:4px 0!important;border:0!important;border-radius:0!important;background:white!important;color:#111!important;font-size:13px!important}
+html[data-buchee-design="demo"] #post-form[data-bc10="text"] .buchee-twit-picker-actions svg{width:22px!important;height:22px!important}
+html[data-buchee-design="demo"] #post-form[data-bc10="text"] textarea[name=body]{min-height:120px!important;line-height:1.45!important}
+html[data-buchee-design="demo"] #post-form[data-bc10="blog"] .pati-field{border-bottom:1px solid #eee!important;padding-bottom:8px!important;margin-bottom:14px!important}
+html[data-buchee-design="demo"] #post-form[data-bc10="blog"] .pati-field label{font-size:12px!important;color:#666!important;font-weight:500!important}
+html[data-buchee-design="demo"] #question-form[data-bc10] .pati-field{border-bottom:1px solid #e9e9e9;padding-bottom:9px}
+html[data-buchee-design="demo"] #question-form[data-bc10] :is(input[name=title],textarea[name=body],select[name=category]){background:white!important;border:0!important;border-radius:0!important;padding:9px 0!important}
+html[data-buchee-design="demo"] #question-form[data-bc10] input[name=title]{font-size:20px!important;font-weight:650!important}
+html[data-buchee-design="demo"] #buchee-poll-form label{padding:0 0 8px;border-bottom:1px solid #eaeaea;gap:2px!important}
+html[data-buchee-design="demo"] #buchee-poll-form :is(input,textarea,select){background:white!important;border:0!important;border-radius:0!important;padding:8px 0!important}
+html[data-buchee-design="demo"] #buchee-poll-form textarea{font-size:19px!important;font-weight:600!important;min-height:75px!important}
+html[data-buchee-design="demo"] #buchee-poll-form .bc11-poll-add{min-height:44px!important;background:none!important;border:0!important;text-align:left!important;color:#111!important;font-size:14px;font-weight:600;padding:0!important}
+html[data-buchee-design="demo"] #patiyiz-system-media .pati-system-intro{padding:8px 0!important;margin:0!important}
+html[data-buchee-design="demo"] #patiyiz-system-media .pati-system-intro p{display:none!important}
+html[data-buchee-design="demo"] #patiyiz-system-media .pati-system-options{gap:0!important;border-top:1px solid #eee}
+html[data-buchee-design="demo"] #patiyiz-system-media .pati-system-options>button{background:white!important;border:0!important;border-bottom:1px solid #eee!important;border-radius:0!important;min-height:64px!important;padding:10px 2px!important}
+html[data-buchee-design="demo"] #patiyiz-system-media .pati-system-option-icon{background:transparent!important;border-radius:0!important;width:38px!important;flex-basis:38px!important}
+html[data-buchee-design="demo"] #patiyiz-system-media .pati-system-options>button::after{content:"›";margin-left:auto;font-size:24px;color:#777}
+html[data-buchee-design="demo"] #patiyiz-system-media .pati-system-edit-panel{border:0!important;border-radius:0!important;padding:8px 0!important}
+html[data-buchee-design="demo"] #patiyiz-system-media #pati-system-caption{background:white!important;border:0!important;border-bottom:1px solid #eee!important;border-radius:0!important;padding:10px 0!important}
+html[data-buchee-design="demo"] #patiyiz-system-media .pati-system-publish-actions button:not(#pati-system-publish){border:0!important;background:transparent!important;color:#111!important;box-shadow:none!important}
+html[data-buchee-design="demo"] #patiyiz-system-media[data-mode=story] .pati-system-preview-wrap{border-radius:8px!important;background:#111!important}
+html[data-buchee-design="demo"] .prs-studio{border:0!important;border-radius:0!important;padding:0!important}
+html[data-buchee-design="demo"] .prs-studio .prs-head{background:white!important;border:0!important;padding:10px 0!important}
+html[data-buchee-design="demo"] .prs-studio .prs-global{padding:8px 0!important;border-top:1px solid #eee!important}
+html[data-buchee-design="demo"] #pati-create-sheet .pati-create-choices{gap:0!important}
+html[data-buchee-design="demo"] body #pati-create-sheet .pati-create-choices .pati-create-choice{background:white!important;border:0!important;border-bottom:1px solid #ededed!important;border-radius:0!important;padding:9px 6px!important;min-height:56px!important}
+html[data-buchee-design="demo"] body #pati-create-sheet .pati-create-choices .pati-create-choice:last-child{border-bottom:0!important}
+html[data-buchee-design="demo"] body #pati-create-sheet .pati-create-choices .pati-create-choice .pati-choice-icon{background:transparent!important;border-radius:0!important;width:38px!important;height:38px!important;min-width:38px!important;flex-basis:38px!important}
+html[data-buchee-design="demo"] body #pati-create-sheet .pati-create-choices .pati-create-choice .pati-choice-copy b{font-size:15px!important;font-weight:650!important}
+html[data-buchee-design="demo"] body #pati-create-sheet .pati-create-choices .pati-create-choice .pati-choice-copy small{font-size:12px!important;color:#777!important}
+html[data-buchee-design="demo"] body #pati-create-sheet .pati-create-choices .pati-create-choice:active{background:#f3f3f3!important}
+html[data-buchee-design="demo"] body #pati-create-sheet .pati-create-heading strong:after{content:none!important;display:none!important}
+html[data-buchee-design="demo"] body #pati-create-sheet .pati-create-heading{margin-bottom:6px!important}
+html[data-buchee-design="demo"] body #pati-create-sheet .pati-create-heading strong{border-left:0!important;padding-left:0!important;font-size:20px!important}
 </style><script id="bc10-create-gesture">(()=>{if(new URLSearchParams(location.search).get('demo')!=='1')return;const sheet=document.getElementById('pati-create-sheet');if(!sheet)return;let start=null;sheet.addEventListener('touchstart',e=>{if(e.touches.length!==1||!e.target.closest('.pati-create-heading')||e.target.closest('button')){start=null;return}start={x:e.touches[0].clientX,y:e.touches[0].clientY}},{passive:true});sheet.addEventListener('touchend',e=>{if(!start)return;const p=e.changedTouches[0],dx=p.clientX-start.x,dy=p.clientY-start.y;start=null;if(dy>65&&dy>Math.abs(dx)*1.5)sheet.querySelector('.pati-create-dismiss')?.click()},{passive:true});sheet.addEventListener('touchcancel',()=>start=null,{passive:true})})();</script></body></html>
