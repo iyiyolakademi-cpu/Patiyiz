@@ -189,10 +189,19 @@
    if(url){
     const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=story.story_link_label||'Bağlantıyı aç';bar.append(a);
    }
-   if(story.question_prompt&&(active||own))add('Soru · '+story.question_prompt,'question');
+   if(story.question_prompt&&(active||own)){
+    if(!demo)add('Soru · '+story.question_prompt,'question');
+    else{
+     const b=document.createElement('button');b.type='button';b.className='bc7-question-sticker';b.dataset.storyWidget='question';
+     const q=document.createElement('strong');q.textContent=story.question_prompt;
+     const hint=document.createElement('span');hint.textContent=own?'Cevapları gör':'Cevapla';
+     b.append(q,hint);b.setAttribute('aria-label',own?'Soru cevaplarını gör':story.question_prompt+' — Cevapla');
+     b.addEventListener('click',event=>{event.stopPropagation();interact('question')});bar.append(b);
+    }
+   }
    if(story.poll_question&&(active||own))add('Anket · '+story.poll_question,'poll');
    if(active&&!own&&!demo)add('Tepki','emoji');
-   if(bar.childElementCount){player.append(bar);if(demo){for(const el of Array.from(bar.children)){const key=el.tagName==='A'?'link':el.textContent.startsWith('Soru')?'question':'poll';if(layout[key]){player.append(el);el.classList.add('buchee-story-overlay-text');el.style.pointerEvents='auto';place(el,layout[key]);}}}}
+   if(bar.childElementCount){player.append(bar);if(demo){for(const el of Array.from(bar.children)){const key=el.tagName==='A'?'link':el.dataset.storyWidget==='question'||el.textContent.startsWith('Soru')?'question':'poll';if(layout[key]){player.append(el);el.classList.add('buchee-story-overlay-text');el.style.pointerEvents='auto';place(el,layout[key]);}}}}
   }
   const like=player.querySelector('.pati-story-like');
   if(!active||own||!like)return;
