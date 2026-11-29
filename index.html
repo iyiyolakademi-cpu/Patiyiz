@@ -276,8 +276,8 @@ window.BUCHEE_RELEASE="20261123-blog-content-v4";
 <script src="buchee-twit-photo-crop-20261123.js?v=1" defer></script>
 <script src="buchee-demo-data.js?v=14-story-tools" defer></script>
 <script src="buchee-demo-config.js?v=1" defer></script>
-<script src="buchee-story-tools.js?v=20261128-gesture-v1" defer></script>
-<script src="app.js?v=20261129-profile-v6" defer></script>
+<script src="buchee-story-tools.js?v=20261129-question-v7" defer></script>
+<script src="app.js?v=20261129-story-insights-v7" defer></script>
 <script src="patiyiz-header-feed-menu-20261031.js?v=20261124-desktop-only-v8"></script>
 <script src="patiyiz-dm-emoji-picker-20261101.js?v=1" defer></script>
 <style id="pati-critical-mobile-feed-20261101">
@@ -1681,4 +1681,55 @@ html[data-buchee-design="demo"]:is([data-pati-view="profile"],[data-pati-view="r
 html[data-buchee-design="demo"]:is([data-pati-view="profile"],[data-pati-view="rewards"],[data-pati-view="shop"]) #app-root #mobile-nav .mobile-nav-btn :is(.pati-mobile-nav-glyph,svg){color:#111!important;box-shadow:none!important;background:none!important;border:0!important}
 html[data-buchee-design="demo"]:is([data-pati-view="profile"],[data-pati-view="rewards"],[data-pati-view="shop"]) #app-root #mobile-nav .mobile-nav-btn.active{background:#fff!important;color:#111!important}
 }
+</style><style id="bc7-story-insights">
+html[data-buchee-design="demo"] #app-root #main-content .buchee-demo-profile .buchee-profile-albums .buchee-album-actions{display:flex!important;align-items:center;gap:0}
+html[data-buchee-design="demo"] #main-content .buchee-profile-albums .buchee-album-settings{position:relative;color:#111!important}
+html[data-buchee-design="demo"] #main-content .buchee-profile-albums .buchee-album-settings>summary{list-style:none;cursor:pointer;color:#111!important;font-size:13px;font-weight:650;min-height:40px;display:flex;align-items:center;padding:0 6px}
+html[data-buchee-design="demo"] #main-content .buchee-album-settings>summary::-webkit-details-marker{display:none}
+html[data-buchee-design="demo"] #main-content .buchee-album-settings-list{position:absolute!important;top:100%!important;right:0!important;left:auto!important;min-width:180px;max-width:calc(100vw - 32px);max-height:50vh;overflow:auto;z-index:80;background:#fff!important;border:1px solid #e5e5e5!important;border-radius:12px!important;box-shadow:0 8px 24px #0002!important;padding:5px!important}
+html[data-buchee-design="demo"] #main-content .buchee-album-settings-list button{display:block;width:100%;min-height:44px;text-align:left;white-space:normal;background:#fff!important;color:#111!important;border:0!important;padding:10px!important;font-size:13px}
+html[data-buchee-design="demo"] #main-content .buchee-album-cover,html[data-buchee-design="demo"] #main-content .buchee-album-add .buchee-album-cover{border-color:#d6d6d6!important;background:#fafafa!important;color:#111!important}
+html[data-buchee-design="demo"] #main-content .buchee-album-cover svg{stroke:currentColor!important}
+html[data-buchee-design="demo"] #pati-creator-dashboard{position:fixed!important;inset:0!important;width:100%!important;max-width:100%!important;min-width:0!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;padding:0!important;display:flex!important;flex-direction:column!important;background:#fff!important;color:#111!important;box-sizing:border-box!important;overflow:hidden!important;z-index:12000!important;transform:none!important;border:0!important;border-radius:0!important}
+html[data-buchee-design="demo"] #pati-creator-dashboard *{box-sizing:border-box;min-width:0}
+html[data-buchee-design="demo"] #pati-creator-dashboard .pati-creator-head{display:flex!important;align-items:center!important;gap:12px!important;min-height:calc(54px + env(safe-area-inset-top,0px))!important;padding:env(safe-area-inset-top,0px) 14px 0!important;margin:0!important;background:#fff!important;color:#111!important;border:0!important;border-bottom:1px solid #e7e7e7!important;flex:none;box-shadow:none!important}
+html[data-buchee-design="demo"] #pati-creator-dashboard .pati-creator-head>strong{font-size:20px!important;font-weight:750!important;flex:1;color:#111!important}
+html[data-buchee-design="demo"] #pati-creator-dashboard .pati-creator-head>button{width:40px;min-height:44px;background:none!important;border:0!important;color:#111!important;font-size:23px!important}
+html[data-buchee-design="demo"] #pati-creator-dashboard .pati-creator-private{font-size:11px!important;color:#666!important;background:transparent!important;padding:0!important}
+html[data-buchee-design="demo"] #pati-creator-dashboard .pati-creator-scroll{flex:1;min-height:0!important;width:100%!important;overflow-y:auto!important;overflow-x:hidden!important;background:white!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+html[data-buchee-design="demo"] #pati-creator-dashboard .pati-creator-container{width:100%!important;max-width:640px!important;min-width:0!important;margin:0 auto!important;padding:0 16px calc(24px + env(safe-area-inset-bottom,0px))!important;background:#fff!important;color:#111!important}
+html[data-buchee-design="demo"] #pati-creator-dashboard .pati-creator-ranges{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;margin:14px 0!important;padding:0!important;background:transparent!important}
+html[data-buchee-design="demo"] #pati-creator-dashboard .pati-creator-ranges button{background:#f2f2f2!important;border:0!important;border-radius:8px!important;min-height:38px!important;font-size:12px!important;font-weight:600!important;color:#111!important;padding:6px 3px!important;box-shadow:none!important}
+html[data-buchee-design="demo"] #pati-creator-dashboard .pati-creator-ranges button[aria-pressed="true"]{background:#111!important;color:white!important}
+html[data-buchee-design="demo"] #pati-creator-dashboard .pati-creator-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:0!important;border-bottom:1px solid #e5e5e5!important;background:#fff!important;padding:0!important;margin:0 0 18px!important;border-radius:0!important}
+html[data-buchee-design="demo"] #pati-creator-dashboard .pati-creator-tabs button{min-height:44px!important;background:#fff!important;border:0!important;border-radius:0!important;color:#777!important;font-size:13px!important;font-weight:650!important;padding:4px 2px!important;box-shadow:none!important}
+html[data-buchee-design="demo"] #pati-creator-dashboard .pati-creator-tabs button[aria-selected="true"]{color:#111!important;border-bottom:2px solid #111!important}
+html[data-buchee-design="demo"] #pati-creator-dashboard :is(.pati-creator-overview,.pati-creator-chart-card,.pati-creator-breakdown,.pati-creator-detail-head,.pati-creator-profile-moves,.pati-creator-audience-count){background:#fff!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important;margin:0 0 18px!important;color:#111!important}
+html[data-buchee-design="demo"] #pati-creator-dashboard :is(h2,h3){font-size:18px!important;line-height:1.3!important;color:#111!important;font-weight:750!important;margin:0 0 10px!important}
+html[data-buchee-design="demo"] #pati-creator-dashboard .bc7-overview-list{border-top:1px solid #ececec;margin:0 0 16px}
+html[data-buchee-design="demo"] #pati-creator-dashboard .bc7-metric{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:56px;padding:12px 0;border:0;border-bottom:1px solid #ececec;background:#fff;color:#111;text-align:left;font:inherit;font-size:14px}
+html[data-buchee-design="demo"] #pati-creator-dashboard .bc7-metric-number{display:flex;align-items:center;gap:7px;flex:none}
+html[data-buchee-design="demo"] #pati-creator-dashboard .bc7-metric b{font-size:15px;font-weight:700;color:#111}
+html[data-buchee-design="demo"] #pati-creator-dashboard .bc7-big-number{font-size:32px!important;font-weight:750;color:#111;margin:8px 0 14px}
+html[data-buchee-design="demo"] #pati-creator-dashboard .pati-creator-chart-card{border-top:1px solid #e7e7e7!important;padding-top:16px!important}
+html[data-buchee-design="demo"] #pati-creator-dashboard .pati-stat-graph{display:flex!important;gap:3px!important;align-items:flex-end!important;height:122px!important;background:#fafafa!important;border:0!important;border-radius:8px!important;padding:8px!important;overflow:hidden!important}
+html[data-buchee-design="demo"] #pati-creator-dashboard .pati-stat-column{flex:1;min-width:0;display:flex;align-items:flex-end;height:100%}
+html[data-buchee-design="demo"] #pati-creator-dashboard .pati-stat-bar{width:100%!important;background:#2878bf!important;border-radius:4px 4px 0 0!important}
+html[data-buchee-design="demo"] #pati-creator-dashboard .pati-creator-bartrack>span{background:#2878bf!important}
+html[data-buchee-design="demo"] #pati-creator-dashboard .pati-creator-detail-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin:0 0 18px!important}
+html[data-buchee-design="demo"] #pati-creator-dashboard .pati-creator-detail-grid article{background:#f6f6f6!important;color:#111!important;border:0!important;border-radius:10px!important;padding:14px!important;box-shadow:none!important}
+html[data-buchee-design="demo"] #pati-creator-dashboard .pati-creator-detail-grid article strong{display:block;font-size:23px!important;color:#111!important;margin-top:8px}
+html[data-buchee-design="demo"] #pati-creator-dashboard :is(.pati-creator-top-post,.pati-creator-visitor,.pati-creator-visitors-link){background:#fff!important;color:#111!important;border:0!important;border-bottom:1px solid #e7e7e7!important;border-radius:0!important;box-shadow:none!important;max-width:100%!important}
+html[data-buchee-design="demo"] #pati-creator-dashboard :is(.pati-creator-empty,.pati-creator-footnote,.pati-stat-axis){color:#666!important;font-size:12px!important;line-height:1.5!important;background:transparent!important}
+html[data-buchee-design="demo"] #pati-creator-dashboard .pati-creator-change.increase{color:#168044!important;background:transparent!important}
+html[data-buchee-design="demo"] #pati-creator-dashboard .pati-creator-change.decrease{color:#b32632!important;background:transparent!important}
+html[data-buchee-design="demo"] #pati-creator-dashboard .pati-creator-change.neutral{color:#666!important;background:transparent!important}
+html[data-buchee-design="demo"] #story-overlay .bc7-question-sticker{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important;width:min(270px,75vw)!important;max-width:84%!important;padding:0!important;border:0!important;border-radius:14px!important;overflow:hidden!important;background:white!important;color:#111!important;box-shadow:0 3px 16px #0003!important;pointer-events:auto!important;z-index:10022!important}
+html[data-buchee-design="demo"] #story-overlay .bc7-question-sticker strong{display:block;background:#111!important;color:white!important;padding:12px 14px!important;font-size:15px!important;line-height:1.3!important;white-space:normal!important;overflow-wrap:anywhere;text-align:center}
+html[data-buchee-design="demo"] #story-overlay .bc7-question-sticker span{display:block;margin:10px!important;padding:10px!important;background:#f1f1f1!important;border-radius:7px!important;color:#555!important;font-size:14px!important;text-align:center}
+html[data-buchee-design="demo"] .buchee-story-dialog:has(.buchee-story-answer-form){width:min(440px,calc(100% - 24px))!important;max-width:100%!important;max-height:calc(100dvh - 24px)!important;overflow:auto!important;border:0!important;border-radius:16px!important;padding:16px!important;background:white!important;color:#111!important}
+html[data-buchee-design="demo"] .buchee-story-answer-form{display:grid;gap:12px}
+html[data-buchee-design="demo"] .buchee-story-answer-form textarea{display:block!important;width:100%!important;box-sizing:border-box!important;min-height:100px!important;padding:12px!important;margin-top:6px;border:1px solid #ddd!important;border-radius:10px!important;font-size:16px!important;background:#f7f7f7!important;color:#111!important;resize:vertical}
+html[data-buchee-design="demo"] .buchee-story-answer-form button{min-height:44px!important;width:100%!important;background:#111!important;color:#fff!important;border:0!important;border-radius:9px!important}
+@media(max-width:360px){html[data-buchee-design="demo"] #pati-creator-dashboard .pati-creator-container{padding-inline:12px!important}html[data-buchee-design="demo"] #pati-creator-dashboard .bc7-metric{font-size:13px;gap:5px}html[data-buchee-design="demo"] #pati-creator-dashboard .bc7-metric-number{gap:4px}}
 </style></body></html>
