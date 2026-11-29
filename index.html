@@ -277,7 +277,7 @@ window.BUCHEE_RELEASE="20261123-blog-content-v4";
 <script src="buchee-demo-data.js?v=14-story-tools" defer></script>
 <script src="buchee-demo-config.js?v=1" defer></script>
 <script src="buchee-story-tools.js?v=20261129-question-v7" defer></script>
-<script src="app.js?v=20261129-quality-v12" defer></script>
+<script src="app.js?v=20261129-quality-v12a" defer></script>
 <script src="patiyiz-header-feed-menu-20261031.js?v=20261124-desktop-only-v8"></script>
 <script src="patiyiz-dm-emoji-picker-20261101.js?v=1" defer></script>
 <style id="pati-critical-mobile-feed-20261101">
@@ -1611,7 +1611,7 @@ const paths={coin:'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 4 16
 const icon=n=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[n]+'</svg>';
 const nav=(id,t,ic)=>'<button type="button" data-action="pati-rewards-section" data-id="'+id+'">'+(ic?icon(ic):'')+'<span>'+t+'</span></button>';
 const header=(title,balance,home)=>'<header class="bc5-head"><button type="button" class="bc5-back" aria-label="Geri" data-action="'+(home?'my-profile':'pati-rewards-section')+'" data-id="home">'+icon('arrow')+'</button><h1>'+title+'</h1><button type="button" class="bc5-chip" data-action="pati-rewards-section" data-id="home" aria-label="Puan bakiyesi">'+icon('coin')+'<span>'+fmt(balance)+' P</span></button></header>';
-function cards(items){return '<div class="bc5-grid">'+items.map(([id,name,price,img,state='unknown'])=>'<article class="bc5-card"><div class="bc5-art"><span>Görsel</span><img src="'+photo(img)+'" alt="'+esc(name)+'" loading="lazy" decoding="async"></div><div class="bc5-body"><h3>'+esc(name)+'</h3><div class="bc5-cost">'+icon('coin')+fmt(price)+' puan</div><button type="button" class="bc5-buy" data-bc5-buy="'+id+'" data-price="'+price+'" data-state="'+esc(state)+'" '+(state==='pending'||state==='unavailable'?'disabled':'')+'>'+(state==='pending'?'Talep bekliyor':state==='unavailable'?'Stok yok':state==='unknown'?'Ürünü incele':'Puanla satın al')+'</button></div></article>').join('')+'</div>'}
+function cards(items){return '<div class="bc5-grid">'+items.map(([id,name,price,img,state='unknown'])=>'<article class="bc5-card"><div class="bc5-art"><span>Görsel</span><img src="'+photo(img)+'" alt="'+esc(name)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer"></div><div class="bc5-body"><h3>'+esc(name)+'</h3><div class="bc5-cost">'+icon('coin')+fmt(price)+' puan</div><button type="button" class="bc5-buy" data-bc5-buy="'+id+'" data-price="'+price+'" data-state="'+esc(state)+'" '+(state==='pending'||state==='unavailable'?'disabled':'')+'>'+(state==='pending'?'Talep bekliyor':state==='unavailable'?'Stok yok':state==='unknown'?'Ürünü incele':'Puanla satın al')+'</button></div></article>').join('')+'</div>'}
 function showDialog(title,lines,onConfirm){document.getElementById('bc5-dialog')?.remove();const d=document.createElement('dialog');d.id='bc5-dialog';function add(tag,t){const e=document.createElement(tag);e.textContent=t;d.append(e);return e}add('h2',title);lines.forEach(t=>add('p',t));if(onConfirm){const b=add('button','Demo işlemini onayla');b.className='bc5-confirm';b.onclick=()=>{d.close();onConfirm()}}add('button',onConfirm?'Vazgeç':'Kapat').onclick=()=>d.close();document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal()}
 function preview(id,price,balance){const item=catalog.find(x=>x[0]===id);if(!item)return;showDialog(item[1],[fmt(price)+' Buchee Puan','Mevcut bakiye: '+fmt(balance)+' puan',balance>=price?'İşlem sonrası örnek bakiye: '+fmt(balance-price)+' puan':'Mevcut bakiye yetersiz; bu ekran yalnızca işlem önizlemesidir.','Demo: gerçek sipariş veya bağış oluşturulmaz.'],balance>=price?()=>showDialog('Demo işlem tamamlandı',['Gerçek puan düşülmedi, sipariş oluşturulmadı.']):null)}
 function balanceOf(text){return Number((text||'').replace(/[^0-9]/g,''))||0}
@@ -1968,7 +1968,6 @@ html[data-buchee-design="demo"] #main-content .bubble-chat{overflow-wrap:anywher
 html[data-buchee-design="demo"] #message-form input[name=body]{font-size:16px!important;min-width:0!important}
 html[data-buchee-design="demo"] #buchee-poll-form .bc12-option-remove{align-self:flex-end;background:none!important;border:0!important;color:#666!important;font-size:12px!important;min-height:36px}
 html[data-buchee-design="demo"] .bc5-buy:disabled{background:#e9e9e9!important;color:#666!important;cursor:default!important}
-html[data-buchee-design="demo"] .bc5-art img{referrer-policy:no-referrer}
 html[data-buchee-design="demo"] #main-content .pati-ig-grid>*{min-width:0!important}
 html[data-buchee-design="demo"] #main-content .pati-creator-preview,html[data-buchee-design="demo"] #main-content .pati-profile-insights-preview{overflow-wrap:anywhere}
 html[data-buchee-design="demo"] :is(#modal-root,#pati-create-sheet,#main-content) button:focus-visible{outline:2px solid #2878bf!important;outline-offset:2px!important}
