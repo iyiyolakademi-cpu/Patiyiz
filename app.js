@@ -1651,8 +1651,9 @@ function bucheeBlogRead(postId){
  if(!blog||blocked.has(post.author_id))return notify('Blog yazısı bulunamadı.',true);
  const root=document.getElementById('modal-root');
  const paragraphs=blog.body.split(/\n{2,}/).map(part=>'<p>'+esc(part).replace(/\n/g,'<br>')+'</p>').join('');
+ const readTime=bucheeDemoEnabled?' <span aria-hidden="true">·</span> '+Math.max(1,Math.ceil(blog.body.trim().split(/\s+/).length/200))+' dk okuma':'';
  
- root.innerHTML='<div class="modal-backdrop buchee-blog-reader-backdrop" data-action="close"><section class="modal buchee-blog-reader" role="dialog" aria-modal="true" aria-label="Blog yazısı"><header class="buchee-blog-reader-header"><span class="buchee-blog-reader-brand">buchee <b>blog</b></span><button type="button" class="close-modal buchee-blog-close" data-action="close" aria-label="Blogu kapat"><span aria-hidden="true">×</span><span class="buchee-blog-close-label">Kapat</span></button></header><article class="buchee-blog-article"><div class="buchee-blog-article-inner"><div class="buchee-blog-kicker">BUCHEE BLOG <span class="buchee-blog-kicker-dot" aria-hidden="true">·</span> </div><h1>'+esc(blog.title)+'</h1><div class="buchee-blog-byline">'+esc(profile(post.author_id).display_name||'Buchee üyesi')+' <span aria-hidden="true">·</span> '+esc(day(post.created_at))+'</div><div class="buchee-blog-article-body">'+paragraphs+'</div></div></article></section></div>';
+ root.innerHTML='<div class="modal-backdrop buchee-blog-reader-backdrop" data-action="close"><section class="modal buchee-blog-reader" role="dialog" aria-modal="true" aria-label="Blog yazısı"><header class="buchee-blog-reader-header"><span class="buchee-blog-reader-brand">buchee <b>blog</b></span><button type="button" class="close-modal buchee-blog-close" data-action="close" aria-label="Blogu kapat"><span aria-hidden="true">×</span><span class="buchee-blog-close-label">Kapat</span></button></header><article class="buchee-blog-article"><div class="buchee-blog-article-inner"><div class="buchee-blog-kicker">BUCHEE BLOG <span class="buchee-blog-kicker-dot" aria-hidden="true">·</span> </div><h1>'+esc(blog.title)+'</h1><div class="buchee-blog-byline">'+esc(profile(post.author_id).display_name||'Buchee üyesi')+' <span aria-hidden="true">·</span> '+esc(day(post.created_at))+readTime+'</div><div class="buchee-blog-article-body">'+paragraphs+'</div></div></article></section></div>';
  root.querySelector('.buchee-blog-close')?.focus();
 }
 function bucheeSavedImportance(id){
@@ -1942,7 +1943,7 @@ function patiStoryLastViewedLabel(value,now=Date.now()){
  const when=new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'short',year:date.getFullYear()===today.getFullYear()?undefined:'numeric'}).format(date);
  return when+' · '+time;
 }
-function closeStory(resume=true){bucheeStoryHold=false;bucheeStoryTouch=null;
+function closeStory(resume=true){if(bucheeDemoEnabled)bc12HiddenStory=null;clearTimeout(bucheeStoryTouch?.timer);bucheeStoryHold=false;bucheeStoryTouch=null;
  patiStopStoryActivityRefresh();
  clearTimeout(storyTimer);storyTimer=null;storyItems=[];
  document.getElementById('story-overlay')?.remove();document.body.classList.remove('story-fullscreen-open');
@@ -2216,6 +2217,8 @@ function patiStoryPublishedTime(story,now=Date.now()){
  return '<time class="pati-story-upload-age" datetime="'+published.toISOString()+'" aria-label="'+esc(spoken)+'" title="'+esc(spoken)+'">'+visible+'</time>';
 }
 let bucheeStoryHold=false,bucheeStoryRemaining=6000,bucheeStoryDeadline=0,bucheeStoryTouch=null;
+let bc12HiddenStory=null;
+document.addEventListener('visibilitychange',()=>{if(!bucheeDemoEnabled)return;const layer=document.getElementById('story-overlay');if(document.hidden){if(layer&&!bucheeStoryHold&&storyItems[storyIndex]){bc12HiddenStory={layer,id:storyItems[storyIndex].id};bucheeStoryPause()}}else{const paused=bc12HiddenStory;bc12HiddenStory=null;if(paused&&paused.layer===layer&&paused.id===storyItems[storyIndex]?.id&&!document.querySelector('dialog[open]')&&!document.querySelector('#modal-root .modal'))bucheeStoryResume()}});
 function bucheeStorySchedule(ms){clearTimeout(storyTimer);bucheeStoryRemaining=Math.max(100,ms);bucheeStoryDeadline=Date.now()+bucheeStoryRemaining;if(!bucheeStoryHold)storyTimer=setTimeout(()=>stepStory(1),bucheeStoryRemaining)}
 function bucheeStoryPause(){if(bucheeStoryHold)return;bucheeStoryHold=true;bucheeStoryRemaining=Math.max(100,bucheeStoryDeadline-Date.now());clearTimeout(storyTimer);document.querySelectorAll('#story-overlay video').forEach(v=>{if(!v.paused){v.dataset.bucheeHoldPaused='1';v.pause()}});document.getElementById('story-overlay')?.classList.add('buchee-story-paused')}
 function bucheeStoryResume(){if(!bucheeStoryHold)return;bucheeStoryHold=false;document.querySelectorAll('#story-overlay video[data-buchee-hold-paused]').forEach(v=>{delete v.dataset.bucheeHoldPaused;v.play().catch(()=>{})});document.getElementById('story-overlay')?.classList.remove('buchee-story-paused');if(document.getElementById('story-overlay'))bucheeStorySchedule(bucheeStoryRemaining)}
@@ -9216,7 +9219,7 @@ async function patiRateQuestion(questionId){
   }
  }finally{patiQuestionVotePending.delete(questionId);if(me?.id===uid)patiQuestionVotePaint(questionId);}
 }
-function composeQuestion(){modal('Topluluğa soru sor','<div class="pati-community-form-intro"><strong>Merak ettiğin konuyu paylaş.</strong><p>Bir soru sor; topluluk sana farklı bakış açıları ve yanıtlar sunsun.</p></div>'+formField('title','Soru başlığı (5–150 karakter)','text','',true)+selectField('category','Kategori',PATI_QUESTION_CATEGORIES)+textField('body','Sorunu biraz daha açıkla (en az 5 karakter)','',true,2000)+'','question-form');const f=$('#question-form');if(f){f.querySelector('[name="title"]').minLength=5;f.querySelector('[name="title"]').maxLength=150;f.querySelector('[name="body"]').minLength=5;f.querySelector('.modal-footer .primary-btn').textContent='Soruyu paylaş';document.querySelector('#modal-root .modal')?.classList.add('pati-question-fullscreen');document.querySelector('#modal-root .modal-backdrop')?.classList.add('pati-question-backdrop');bc10Composer(f,'question');f.querySelector('[name="title"]')?.focus({preventScroll:true})}}
+function composeQuestion(){modal('Topluluğa soru sor','<div class="pati-community-form-intro"><strong>Merak ettiğin konuyu paylaş.</strong><p>Bir soru sor; topluluk sana farklı bakış açıları ve yanıtlar sunsun.</p></div>'+formField('title',bucheeDemoEnabled?'Soru başlığı':'Soru başlığı (5–150 karakter)','text','',true)+selectField('category','Kategori',PATI_QUESTION_CATEGORIES)+textField('body',bucheeDemoEnabled?'Açıklama':'Sorunu biraz daha açıkla (en az 5 karakter)','',true,2000)+'','question-form');const f=$('#question-form');if(f){f.querySelector('[name="title"]').minLength=5;f.querySelector('[name="title"]').maxLength=150;f.querySelector('[name="body"]').minLength=5;f.querySelector('.modal-footer .primary-btn').textContent='Soruyu paylaş';document.querySelector('#modal-root .modal')?.classList.add('pati-question-fullscreen');document.querySelector('#modal-root .modal-backdrop')?.classList.add('pati-question-backdrop');bc10Composer(f,'question');f.querySelector('[name="title"]')?.focus({preventScroll:true})}}
 function composeLost(a){
  if(a&&a.owner_id!==me?.id)return notify('Bu ilanı düzenleme yetkin yok.',true);
  const today=new Date().toLocaleDateString('en-CA');
