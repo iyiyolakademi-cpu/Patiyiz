@@ -16,21 +16,14 @@ html[data-buchee-text-scale="larger"] #main-content .pati-post-caption,html[data
 `;document.head.append(css);
 const toast=message=>{const el=document.createElement('div');el.textContent=message;el.setAttribute('role','status');el.style.cssText='position:fixed;bottom:140px;left:50%;transform:translateX(-50%);background:#111;color:white;padding:10px 16px;border-radius:12px;z-index:99999;font:14px system-ui';document.body.append(el);setTimeout(()=>el.remove(),1900)};
 const copy=async value=>{try{await navigator.clipboard.writeText(value);toast('Kullanıcı adı kopyalandı')}catch{toast('Kopyalama başarısız')}};
-const values=['normal','large','larger'];let unreadOnly=false,scheduled=false;
+const values=['normal','large','larger'];let scheduled=false;
 function enhance(){scheduled=false;
 document.querySelectorAll('.buchee-copy-handle,.buchee-text-size').forEach(el=>el.remove());
-const list=document.querySelector('.pati-dm-layout.mobile-chat-list .chat-people');
-document.querySelectorAll('.buchee-ux-tools').forEach(bar=>{if(!list||bar.nextElementSibling!==list)bar.remove()});
-if(list){let bar=list.previousElementSibling;if(!bar?.classList.contains('buchee-ux-tools')){bar=document.createElement('div');bar.className='buchee-ux-tools';bar.innerHTML='<button type="button" data-buchee-unread aria-pressed="false">Okunmamışlar</button>';list.before(bar)}
-bar.querySelector('[data-buchee-unread]').setAttribute('aria-pressed',String(unreadOnly));
-for(const row of list.querySelectorAll('.pati-dm-list-row'))row.hidden=unreadOnly&&!row.querySelector('.chat-unread');
-}
 const setting=document.querySelector('[data-action="buchee-text-scale"] .pati-settings-copy small');
 if(setting){const current=document.documentElement.dataset.bucheeTextScale||'normal';{const label='Şu an: '+(current==='normal'?'Normal':current==='large'?'Büyük':'Çok büyük');if(setting.textContent!==label)setting.textContent=label}}
 }
 function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(enhance)}
 document.addEventListener('click',e=>{
-const unread=e.target.closest('[data-buchee-unread]');if(unread){unreadOnly=!unreadOnly;schedule();return}
 const handle=e.target.closest('[data-action="buchee-copy-username"]');if(handle){e.preventDefault();e.stopImmediatePropagation();const username=document.querySelector('.pati-profile-visitor-username')?.textContent?.trim();if(username)void copy(username);return}
 if(e.target.closest('[data-action="buchee-text-scale"]')){e.preventDefault();e.stopImmediatePropagation();const current=document.documentElement.dataset.bucheeTextScale||'normal';const next=values[(values.indexOf(current)+1)%values.length];document.documentElement.dataset.bucheeTextScale=next;try{localStorage.setItem('buchee_text_scale',next)}catch{}toast(next==='normal'?'Normal yazı boyutu':next==='large'?'Büyük yazı':'Çok büyük yazı');schedule()}
 },true);
