@@ -5957,7 +5957,7 @@ async function patiDmSetReaction(messageId,emoji){
  if(me?.id!==owner)return;
  data.dmReactions=data.dmReactions.filter(x=>!(x.message_id===messageId&&x.user_id===owner));
  if(existing?.emoji!==emoji)data.dmReactions.push(result.data[0]);
- closeModal(true);render();
+ closeModal(true);patiDmSafeRender();
 }
 
 
@@ -6137,7 +6137,8 @@ async function patiDmSearchMessages(peer,query){
   .or('and(sender_id.eq.'+uid+',receiver_id.eq.'+peer+'),and(sender_id.eq.'+peer+',receiver_id.eq.'+uid+')')
   .ilike('body','%'+escaped+'%').order('created_at',{ascending:false}).limit(60);
  if(r.error)throw r.error;
- return r.data||[];
+ const hidden=new Set(data.messageHidden.filter(row=>row.user_id===uid).map(row=>row.message_id));
+ return (r.data||[]).filter(row=>!hidden.has(row.id)&&patiDmLastVisible(peer,row.created_at));
 }
 function patiDmSearchOpen(peer){
  if(!peer)return notify('Önce bir sohbet seç.',true);
@@ -6259,6 +6260,23 @@ async function patiDmAcceptRequest(peer){
  patiDmSafeRender();void markConversationRead();
  notify('İstek kabul edildi. Sohbet artık mesajlarında.');
 }
+/* DM inbox filters and per-conversation, in-memory drafts. No new backend dependencies. */
+let bucheeDmInboxMode='all';
+const bucheeDmDrafts=new Map();
+function bucheeDmApplyInboxFilter(){
+ const list=main.querySelector('.pati-dm-layout .chat-people');
+ if(!list)return;
+ const q=String(main.querySelector('#pati-dm-search')?.value||'').trim().toLocaleLowerCase('tr-TR');
+ let count=0;
+ for(const row of list.querySelectorAll('.pati-dm-list-row')){
+  const search=String(row.querySelector('.chat-person')?.dataset.search||'').toLocaleLowerCase('tr-TR');
+  const match=search.includes(q)&&(bucheeDmInboxMode==='all'||(bucheeDmInboxMode==='unread'&&!!row.querySelector('.chat-unread'))||(bucheeDmInboxMode==='requests'&&row.dataset.dmRequest==='true'));
+  row.hidden=!match;if(match)count++;
+ }
+ list.querySelectorAll('[data-buchee-dm-filter]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.bucheeDmFilter===bucheeDmInboxMode)));
+ const counter=list.querySelector('.chat-list-heading span');if(counter)counter.textContent=String(count);
+ const empty=list.querySelector('.buchee-dm-filter-empty');if(empty)empty.hidden=count>0||(!q&&bucheeDmInboxMode==='all');
+}
 function messagesPage(){
  bucheeInitPresence();
  if(!patiDmAcceptedState.ready&&!patiDmAcceptedState.loading)void patiDmLoadAccepted();
@@ -6267,7 +6285,7 @@ function messagesPage(){
  const priorSearch=main.querySelector('#pati-dm-search');
  const priorSearchValue=priorSearch?.value||'';
  const priorSearchFocus=!!priorSearch&&document.activeElement===priorSearch;
- const priorInboxList=main.querySelector('.pati-dm-layout.mobile-chat-list .chat-people');
+ const priorInboxList=main.querySelector('.pati-dm-layout .chat-people');
  const priorInboxScroll=priorInboxList?.scrollTop||0;
  const oldHistory=main.querySelector('.pati-dm-layout .chat-history');
  const oldChatId=main.querySelector('.pati-dm-layout .chat-window')?.dataset?.chatPerson||'';
@@ -6301,12 +6319,23 @@ function messagesPage(){
  const filteredIds=userIds;
  /* Buchee Social: no DM folder tabs; all direct and group conversations share one inbox. */
 
- main.innerHTML='<div class="pati-dm-top"><button type="button" class="pati-dm-inbox-back" data-action="dm-exit" aria-label="Geri dön">←</button><div class="pati-dm-title"><strong>Mesajlar</strong>'+(unreadTotal>0?'<span class="buchee-dm-unread-total" aria-label="'+unreadTotal+' okunmamış mesaj">'+(unreadTotal>99?'99+':unreadTotal)+'</span>':'')+'</div><div class="pati-dm-top-actions"><button type="button" class="pati-dm-new buchee-dm-icon-btn" data-action="dm-new" aria-label="Yeni sohbet başlat" title="Yeni sohbet><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 10.5a7.5 7.5 0 0 1-7.5 7.5H7l-3 2v-5A7.5 7.5 0 0 1 11.5 4H14"/><path d="M19 3v7m-3.5-3.5h7"/></svg></button><button type="button" class="pati-dm-new buchee-dm-icon-btn" data-action="pati-group-create-open" aria-label="Yeni grup oluştur" title="Yeni grup"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3"/><path d="M2.5 19v-2a6.5 6.5 0 0 1 12-3.5M17 4.5a3 3 0 0 1 0 6M17 16h6m-3-3v6"/></svg></button></div></div><label class="pati-dm-searchbar">'+ico('search')+'<input type="search" id="pati-dm-search" placeholder="Ara" aria-label="Sohbet ara" autocomplete="off"></label>'+`<div class="chat-layout modern-chat pati-dm-layout ${mobileChatOpen&&(personId||patiActiveGroupId)?'mobile-chat-open':'mobile-chat-list'}"><div class="chat-people"><div class="chat-list-heading">Sohbetler <span>${filteredIds.length}</span></div>${filteredIds.map(id=>{const bucket=peers.get(id),summary=summaries.get(id);
+ main.innerHTML='<div class="pati-dm-top"><button type="button" class="pati-dm-inbox-back" data-action="dm-exit" aria-label="Geri dön">←</button><div class="pati-dm-title"><strong>Mesajlar</strong>'+(unreadTotal>0?'<span class="buchee-dm-unread-total" aria-label="'+unreadTotal+' okunmamış mesaj">'+(unreadTotal>99?'99+':unreadTotal)+'</span>':'')+'</div><div class="pati-dm-top-actions"><button type="button" class="pati-dm-new buchee-dm-icon-btn" data-action="dm-new" aria-label="Yeni sohbet başlat" title="Yeni sohbet"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 10.5a7.5 7.5 0 0 1-7.5 7.5H7l-3 2v-5A7.5 7.5 0 0 1 11.5 4H14"/><path d="M19 3v7m-3.5-3.5h7"/></svg></button><button type="button" class="pati-dm-new buchee-dm-icon-btn" data-action="pati-group-create-open" aria-label="Yeni grup oluştur" title="Yeni grup"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3"/><path d="M2.5 19v-2a6.5 6.5 0 0 1 12-3.5M17 4.5a3 3 0 0 1 0 6M17 16h6m-3-3v6"/></svg></button></div></div><label class="pati-dm-searchbar">'+ico('search')+'<input type="search" id="pati-dm-search" placeholder="Ara" aria-label="Sohbet ara" autocomplete="off"></label>'+`<div class="chat-layout modern-chat pati-dm-layout ${mobileChatOpen&&(personId||patiActiveGroupId)?'mobile-chat-open':'mobile-chat-list'}"><div class="chat-people"><div class="buchee-dm-filterbar" role="group" aria-label="Sohbet filtreleri"><button type="button" data-buchee-dm-filter="all" aria-pressed="true">Tümü</button><button type="button" data-buchee-dm-filter="unread" aria-pressed="false">Okunmamışlar</button><button type="button" data-buchee-dm-filter="requests" aria-pressed="false">İstekler</button></div><div class="chat-list-heading">Sohbetler <span>${filteredIds.length}</span></div>${filteredIds.map(id=>{const bucket=peers.get(id),summary=summaries.get(id);
  let last=summary?{body:summary.last_body,created_at:summary.last_created_at}:bucket?.last;
   if(bucket?.last?.created_at&&Date.parse(bucket.last.created_at)>Date.parse(last?.created_at||'1970-01-01'))last=bucket.last;
  const lastShared=last&&patiDmSharedPostId(last.body);if(lastShared)last={...last,body:(data.posts.find(p=>p.id===lastShared)||patiDmSharedPosts.get(lastShared))?.video_url?'🎬 Reels gönderdi':'📨 Gönderi paylaştı'};
- let unread=summary&&patiDmReadReceiptsEnabled()?Number(summary.unread_count||0):bucket?.unread||0;const requestRow=patiDmIsRequest(id,summaries,peers);return `<div class="pati-dm-list-row" data-has-story="${patiHasUnseenStory(id)?'true':'false'}" data-chat-peer="${esc(id)}">${patiDmStoryRingButton(id)}<button type="button" class="chat-person ${personId===id?'active':''}" data-action="chat" data-id="${esc(id)}" data-search="${esc(profile(id).display_name+' '+(profile(id).handle||''))}">${patiDmHasActiveStory(id)?'':avatar(profile(id),'s')}<span class="chat-person-info"><strong>${displayUser(id)}</strong><small>${requestRow?(unread?'Yeni mesaj isteği · ':'Mesaj isteği · '):''}${last?esc(last.attachment_type==='image'?'Fotoğraf':last.attachment_type==='audio'?'Sesli mesaj':cut(last.body||'Medya',80)):'Sohbete başla'}</small></span><span class="chat-person-meta"><small>${last?clock(last.created_at):''}</small>${unread?`<b class="chat-unread">${unread>99?'99+':unread}</b>`:''}</span></button><details class="pati-dm-row-actions"><summary aria-label="Sohbet seçenekleri" title="Sohbet seçenekleri">${ico('more')}</summary><div class="pati-dm-row-menu"><button type="button" class="pati-dm-delete-thread" data-action="dm-delete-thread" data-id="${esc(id)}" aria-label="${esc(profile(id).display_name||'Kullanıcı')} sohbetini listemden kaldır">${ico('trash')}<span>Sohbeti sil</span></button></div></details></div>`}).join('')||`<p class="buchee-dm-empty" role="status">${hiddenState.ready?'Henüz sohbetin yok. İlk mesajını gönderebilirsin.':hiddenState.error?'Sohbetler yüklenemedi. Sayfayı yenileyip tekrar dene.':'Sohbetler yükleniyor…'}${hiddenState.ready?'<button type="button" data-action="dm-new">Yeni sohbet başlat</button>':''}</p>`}</div><div class="chat-window pati-dm-theme-classic" data-chat-person="${esc(personId||'')}"><header>${personId?`<button type="button" class="mobile-chat-back" data-action="chat-back" aria-label="Sohbetlere dön">←</button><span class="chat-head-avatar ${patiDmHasActiveStory(personId)?'pati-dm-has-story':''} ${bucheeOnlinePeers.has(personId)?'buchee-peer-online':''}">${patiDmStoryRingButton(personId)||avatar(profile(personId),'s')}</span><span><strong>${displayUser(personId)}</strong><small>@${esc(profile(personId).handle||'buchee')}</small><span class="pati-dm-typing-indicator" hidden><i class="pati-dm-dots"><b></b><b></b><b></b></i> yazıyor...</span></span><button type="button" data-action="view-user" data-id="${esc(personId)}" class="soft-btn chat-view-profile">Profil</button>`:'Sohbet seç'}</header>${personId&&patiDmIsRequest(personId,summaries,peers)?'<div class="pati-dm-request-banner" role="status"><div><strong>Mesaj isteği</strong><p>Bu kişi sana mesaj gönderdi. Sohbeti başlatmak için isteği kabul et.</p></div><button type="button" class="pati-dm-request-accept" data-action="dm-request-accept" data-id="'+esc(personId)+'">Kabul et</button></div>':''}${pinBanner}<div class="chat-history">${conv.map((x,i)=>`${patiDmTimelineDivider(conv,i)}<div class="bubble-chat ${x.sender_id===me.id?'mine':''}${PATI_DM_STICKERS.includes(x.body)?' pati-dm-sticker-bubble':''}${patiDmSharedPostId(x.body)?' pati-dm-shared-message':''}${x.attachment_type==='image'?' pati-dm-image-message':''}${bucheeDemoEnabled&&String(x.body||'').startsWith('[buchee-story]')?' buchee-story-reply-bubble':''}" data-message-id="${esc(x.id)}" title="Mesaj seçenekleri için basılı tut">${replyPreview(x)}${patiDmSharedPostId(x.body)?patiDmSharedCard(x):x.attachment_type==='image'?'<button type="button" class="pati-dm-image-open" data-action="dm-image-open" data-id="'+esc(x.id)+'" aria-label="Fotoğrafı büyüt"><img class="pati-dm-image" data-private-path="'+esc(x.attachment_path)+'" alt="Sohbette gönderilen fotoğraf" loading="lazy" decoding="async"></button>':x.attachment_type==='audio'?'<div class="pati-dm-voice-card"><span class="pati-dm-voice-avatar">'+avatar(profile(x.sender_id),'s')+'</span><div class="pati-dm-voice-main"><span class="pati-dm-voice-label">'+esc(profile(x.sender_id).display_name||'Sesli mesaj')+' · Sesli mesaj</span><audio controls preload="metadata" playsinline class="pati-dm-audio" data-private-path="'+esc(x.attachment_path)+'" aria-label="Sesli mesajı dinle"></audio></div></div>':bucheeDemoStoryReplyMarkup(x)}${patiDmReactionMarkup(x.id)}<small>${x.edited_at?'Düzenlendi · ':''}${clock(x.created_at)} · ${x.sender_id===me.id?(x.read_at&&showReadReceipts?'✓✓ Okundu':'✓ Gönderildi'):day(x.created_at)}</small></div>`).join('')||'<p style="color:#95a299;text-align:center;margin:auto">Henüz mesaj yok. İlk mesajı gönder! 💜</p>'}</div>${personId&&!patiDmIsRequest(personId,summaries,peers)?`<form id="message-form" class="chat-form"><div class="pati-dm-reply-compose" hidden><div><span>Yanıtlanıyor</span><strong></strong></div><button type="button" data-action="dm-reply-cancel" aria-label="Yanıtlamayı iptal et">×</button></div><details class="pati-dm-attach"><summary aria-label="Fotoğraf ve galeri seçenekleri" title="Fotoğraf ekle">＋</summary><div class="pati-dm-attach-menu"><label class="pati-dm-camera" aria-label="Fotoğraf çek">${ico('camera')}<input type="file" name="dm_camera" accept="image/*" capture="environment" hidden></label><button type="button" data-action="pati-dm-gallery-open" class="pati-dm-gallery" aria-label="Galeriden fotoğraf ekle">${ico('image')}</button></div></details><input type="file" name="dm_gallery" accept="image/*" multiple hidden><input name="body" placeholder="Mesaj yaz..." maxlength="1000" autocomplete="off"><button type="button" data-action="dm-record" class="pati-dm-mic" aria-label="Ses kaydet">${ico('mic')}</button><button type="submit" class="primary-btn" aria-label="Gönder">${ico('send')}</button><div class="pati-dm-rec-state" hidden><span>🎙️ Ses kaydediliyor <time class="pati-dm-record-elapsed">00:00</time></span><button type="button" data-action="dm-record-stop">Gönder</button><button type="button" data-action="dm-record-cancel">İptal</button></div></form>`:''}</div></div>`;
+ let unread=summary&&patiDmReadReceiptsEnabled()?Number(summary.unread_count||0):bucket?.unread||0;const requestRow=patiDmIsRequest(id,summaries,peers);return `<div class="pati-dm-list-row" data-has-story="${patiHasUnseenStory(id)?'true':'false'}" data-chat-peer="${esc(id)}" data-dm-request="${requestRow}">${patiDmStoryRingButton(id)}<button type="button" class="chat-person ${personId===id?'active':''}" data-action="chat" data-id="${esc(id)}" data-search="${esc(profile(id).display_name+' '+(profile(id).handle||''))}">${patiDmHasActiveStory(id)?'':avatar(profile(id),'s')}<span class="chat-person-info"><strong>${displayUser(id)}</strong><small>${requestRow?(unread?'Yeni mesaj isteği · ':'Mesaj isteği · '):''}${last?esc(last.attachment_type==='image'?'Fotoğraf':last.attachment_type==='audio'?'Sesli mesaj':cut(last.body||'Medya',80)):'Sohbete başla'}</small></span><span class="chat-person-meta"><small>${last?clock(last.created_at):''}</small>${unread?`<b class="chat-unread">${unread>99?'99+':unread}</b>`:''}</span></button><details class="pati-dm-row-actions"><summary aria-label="Sohbet seçenekleri" title="Sohbet seçenekleri">${ico('more')}</summary><div class="pati-dm-row-menu"><button type="button" class="pati-dm-delete-thread" data-action="dm-delete-thread" data-id="${esc(id)}" aria-label="${esc(profile(id).display_name||'Kullanıcı')} sohbetini listemden kaldır">${ico('trash')}<span>Sohbeti sil</span></button></div></details></div>`}).join('')||`<p class="buchee-dm-empty" role="status">${hiddenState.ready?'Henüz sohbetin yok. İlk mesajını gönderebilirsin.':hiddenState.error?'Sohbetler yüklenemedi. Sayfayı yenileyip tekrar dene.':'Sohbetler yükleniyor…'}${hiddenState.ready?'<button type="button" data-action="dm-new">Yeni sohbet başlat</button>':''}</p>`}</div><div class="chat-window pati-dm-theme-classic" data-chat-person="${esc(personId||'')}"><header>${personId?`<button type="button" class="mobile-chat-back" data-action="chat-back" aria-label="Sohbetlere dön">←</button><span class="chat-head-avatar ${patiDmHasActiveStory(personId)?'pati-dm-has-story':''} ${bucheeOnlinePeers.has(personId)?'buchee-peer-online':''}">${patiDmStoryRingButton(personId)||avatar(profile(personId),'s')}</span><span><strong>${displayUser(personId)}</strong><small>@${esc(profile(personId).handle||'buchee')}</small><span class="pati-dm-typing-indicator" hidden><i class="pati-dm-dots"><b></b><b></b><b></b></i> yazıyor...</span></span><button type="button" data-action="view-user" data-id="${esc(personId)}" class="soft-btn chat-view-profile">Profil</button><button type="button" class="buchee-dm-chat-search" data-action="dm-search-open" data-id="${esc(personId)}" aria-label="Sohbette ara" title="Sohbette ara">${ico('search')}</button>`:'Sohbet seç'}</header>${personId&&patiDmIsRequest(personId,summaries,peers)?'<div class="pati-dm-request-banner" role="status"><div><strong>Mesaj isteği</strong><p>Bu kişi sana mesaj gönderdi. Sohbeti başlatmak için isteği kabul et.</p></div><button type="button" class="pati-dm-request-accept" data-action="dm-request-accept" data-id="'+esc(personId)+'">Kabul et</button></div>':''}${pinBanner}<div class="chat-history">${conv.map((x,i)=>`${patiDmTimelineDivider(conv,i)}<div class="bubble-chat ${x.sender_id===me.id?'mine':''}${PATI_DM_STICKERS.includes(x.body)?' pati-dm-sticker-bubble':''}${patiDmSharedPostId(x.body)?' pati-dm-shared-message':''}${x.attachment_type==='image'?' pati-dm-image-message':''}${bucheeDemoEnabled&&String(x.body||'').startsWith('[buchee-story]')?' buchee-story-reply-bubble':''}" data-message-id="${esc(x.id)}" title="Mesaj seçenekleri için basılı tut">${replyPreview(x)}${patiDmSharedPostId(x.body)?patiDmSharedCard(x):x.attachment_type==='image'?'<button type="button" class="pati-dm-image-open" data-action="dm-image-open" data-id="'+esc(x.id)+'" aria-label="Fotoğrafı büyüt"><img class="pati-dm-image" data-private-path="'+esc(x.attachment_path)+'" alt="Sohbette gönderilen fotoğraf" loading="lazy" decoding="async"></button>':x.attachment_type==='audio'?'<div class="pati-dm-voice-card"><span class="pati-dm-voice-avatar">'+avatar(profile(x.sender_id),'s')+'</span><div class="pati-dm-voice-main"><span class="pati-dm-voice-label">'+esc(profile(x.sender_id).display_name||'Sesli mesaj')+' · Sesli mesaj</span><audio controls preload="metadata" playsinline class="pati-dm-audio" data-private-path="'+esc(x.attachment_path)+'" aria-label="Sesli mesajı dinle"></audio></div></div>':bucheeDemoStoryReplyMarkup(x)}${patiDmReactionMarkup(x.id)}<small>${x.edited_at?'Düzenlendi · ':''}${clock(x.created_at)} · ${x.sender_id===me.id?(x.read_at&&showReadReceipts?'✓✓ Okundu':'✓ Gönderildi'):day(x.created_at)}</small></div>`).join('')||'<p style="color:#95a299;text-align:center;margin:auto">Henüz mesaj yok. İlk mesajı gönder!</p>'}</div>${personId&&!patiDmIsRequest(personId,summaries,peers)?`<form id="message-form" class="chat-form"><div class="pati-dm-reply-compose" hidden><div><span>Yanıtlanıyor</span><strong></strong></div><button type="button" data-action="dm-reply-cancel" aria-label="Yanıtlamayı iptal et">×</button></div><details class="pati-dm-attach"><summary aria-label="Fotoğraf ve galeri seçenekleri" title="Fotoğraf ekle">＋</summary><div class="pati-dm-attach-menu"><label class="pati-dm-camera" aria-label="Fotoğraf çek">${ico('camera')}<input type="file" name="dm_camera" accept="image/*" capture="environment" hidden></label><button type="button" data-action="pati-dm-gallery-open" class="pati-dm-gallery" aria-label="Galeriden fotoğraf ekle">${ico('image')}</button></div></details><input type="file" name="dm_gallery" accept="image/*" multiple hidden><input name="body" placeholder="Mesaj yaz..." maxlength="1000" autocomplete="off"><button type="button" data-action="dm-record" class="pati-dm-mic" aria-label="Ses kaydet">${ico('mic')}</button><button type="submit" class="primary-btn" aria-label="Gönder">${ico('send')}</button><div class="pati-dm-rec-state" hidden><span>🎙️ Ses kaydediliyor <time class="pati-dm-record-elapsed">00:00</time></span><button type="button" data-action="dm-record-stop">Gönder</button><button type="button" data-action="dm-record-cancel">İptal</button></div></form>`:''}</div></div>`;
  patiGroupMountInMessages(summaries,peers,chatFilter);
+ const list=main.querySelector('.pati-dm-layout .chat-people');
+ if(list){
+  const empty=document.createElement('p');empty.className='buchee-dm-filter-empty';empty.setAttribute('role','status');empty.hidden=true;empty.textContent='Bu filtreye uygun sohbet yok.';list.append(empty);
+  list.querySelectorAll('[data-buchee-dm-filter]').forEach(btn=>btn.addEventListener('click',()=>{bucheeDmInboxMode=btn.dataset.bucheeDmFilter;bucheeDmApplyInboxFilter()}));
+ }
+ const draftInput=main.querySelector('#message-form input[name="body"]');
+ if(draftInput&&personId&&me?.id){
+  const draftKey=patiDmThreadKey(personId);
+  draftInput.value=bucheeDmDrafts.get(draftKey)||'';
+  draftInput.addEventListener('input',()=>{if(draftInput.value)bucheeDmDrafts.set(draftKey,draftInput.value);else bucheeDmDrafts.delete(draftKey)});
+ }
  if(inbox?.hasMore||inbox?.error||inbox?.loading){
  const box=main.querySelector('.chat-people');
  if(box)box.insertAdjacentHTML('beforeend','<div class="pati-load-more">'+(inbox.loading?'Sohbetler yükleniyor…':button(inbox.error?'Yeniden dene':'Daha fazla sohbet','dm-inbox-more'))+'</div>');
@@ -6342,16 +6371,14 @@ function messagesPage(){
    });
   }
  }const chatSearch=main.querySelector('#pati-dm-search');
- chatSearch?.addEventListener('input',()=>{
-  const q=chatSearch.value.trim().toLocaleLowerCase('tr-TR');
-  main.querySelectorAll('.pati-dm-layout .pati-dm-list-row').forEach(el=>{const person=el.querySelector('.chat-person');el.hidden=!String(person?.dataset.search||'').toLocaleLowerCase('tr-TR').includes(q)});
- });
+ chatSearch?.addEventListener('input',bucheeDmApplyInboxFilter);
  if(chatSearch){
   chatSearch.value=priorSearchValue;
   if(priorSearchValue)chatSearch.dispatchEvent(new Event('input'));
   if(priorSearchFocus)chatSearch.focus({preventScroll:true});
  }
- const currentInboxList=main.querySelector('.pati-dm-layout.mobile-chat-list .chat-people');
+ bucheeDmApplyInboxFilter();
+ const currentInboxList=main.querySelector('.pati-dm-layout .chat-people');
  if(currentInboxList&&priorInboxList)currentInboxList.scrollTop=priorInboxScroll;
  loadDmMedia();patiDmSetupTyping();patiDmTypingIndicator();
 }
@@ -9988,8 +10015,14 @@ case 'dm-reply':patiDmBeginReply(id);break;case 'dm-edit':{const m=patiDmFindMes
  if(!confirm('Bu mesaj her iki kullanıcıdan kalıcı olarak silinecek. Silinsin mi?'))break;
  run(async()=>{
   const sender=me.id;
-  const res=await sb.functions.invoke('patiyiz-delete-message',{body:{message_id:m.id}});
-  if(res.error||!res.data?.deleted)throw new Error(res.data?.message||res.error?.message||'Mesaj silinemedi.');
+  if(bucheeDemoEnabled){
+   if(m.sender_id!==sender)throw Error('Yalnızca kendi mesajını geri alabilirsin.');
+   const removed=await sb.from('messages').delete().eq('id',m.id).eq('sender_id',sender).select('id');
+   if(removed.error||!removed.data?.length)throw removed.error||Error('Mesaj silinemedi.');
+  }else{
+   const res=await sb.functions.invoke('patiyiz-delete-message',{body:{message_id:m.id}});
+   if(res.error||!res.data?.deleted)throw new Error(res.data?.message||res.error?.message||'Mesaj silinemedi.');
+  }
   if(me?.id!==sender)return;
   data.messages=data.messages.filter(x=>x.id!==m.id);
   patiDmRemoveCached(m.id);
@@ -10839,6 +10872,7 @@ case 'pati-dm-schedule-form':{
 case 'message-form':{patiDmTypingInput('');if(!personId||personId===me.id)return;if(!str('body').trim())return;if(blocked.has(personId))throw Error('Engellenmiş kullanıcıya mesaj gönderilemez.');const sender=me.id,recipient=personId;
  let r=await sb.from('messages').insert({sender_id:sender,receiver_id:recipient,body:str('body'),reply_to:form.dataset.reply||null}).select('*').single();
  if(r.error)throw r.error;
+ bucheeDmDrafts.delete(sender+':'+recipient);
  form.reset();delete form.dataset.reply;
  if(me?.id===sender&&personId===recipient){
   data.messages=data.messages.filter(x=>x.id!==r.data.id);data.messages.push(r.data);
@@ -10884,6 +10918,7 @@ window.addEventListener('online',()=>{notify('İnternet bağlantısı yeniden ku
  }).catch(e=>console.warn('Yenileme başarısız',e));refreshOnReturn()
  }});document.addEventListener('visibilitychange',()=>{if(document.hidden)stopLive();else refreshOnReturn()});window.addEventListener('focus',refreshOnReturn);
 function resetSessionState(){
+ bucheeDmDrafts.clear();bucheeDmInboxMode='all';
  bucheeStopPresence();
  globalThis.PatiyizPrivateMedia?.clear();
  if(typeof patiDmPhotoClear==='function')patiDmPhotoClear();
@@ -10958,8 +10993,9 @@ function bucheeStartOfflineDevelopment(){
  const demo=bucheeDemoData(id);
  const tables={...demo,question_votes:[],patiyiz_stories:demo.stories,buchee_story_privacy:[],
   patiyiz_story_views:demo.storyViews,patiyiz_story_likes:demo.storyLikes,patiyiz_story_responses:demo.storyResponses,patiyiz_close_friends:demo.closeFriends,post_likes:demo.likes,post_saves:demo.saves,patiyiz_reposts:demo.reposts,question_replies:demo.replies,
-  patiyiz_post_collaborators:demo.collaborators,patiyiz_post_view_totals:demo.viewTotals,buchee_polls:demo.polls};
- const writable=new Set(['question_votes','replies','profiles','patiyiz_stories','patiyiz_story_likes','patiyiz_story_responses','patiyiz_close_friends','buchee_story_privacy','buchee_account_country','patiyiz_post_collaborators','comments','post_likes','post_saves','patiyiz_reposts','follows','messages','notifications']);
+  patiyiz_post_collaborators:demo.collaborators,patiyiz_post_view_totals:demo.viewTotals,buchee_polls:demo.polls,
+  patiyiz_dm_reactions:[],patiyiz_dm_message_pins:[],patiyiz_dm_accepted_requests:[],patiyiz_dm_hidden_threads:[],message_hidden:[]};
+ const writable=new Set(['question_votes','replies','profiles','patiyiz_stories','patiyiz_story_likes','patiyiz_story_responses','patiyiz_close_friends','buchee_story_privacy','buchee_account_country','patiyiz_post_collaborators','comments','post_likes','post_saves','patiyiz_reposts','follows','messages','notifications','patiyiz_dm_reactions','patiyiz_dm_message_pins','patiyiz_dm_accepted_requests','patiyiz_dm_hidden_threads','message_hidden']);
  for(const table of writable)tables[table]=tables[table].map(row=>({...row}));
  const response=()=>Promise.resolve({data:[],error:null,count:0});
  const channel={on(){return this},subscribe(){return this},unsubscribe(){return Promise.resolve('ok')},send(){return Promise.resolve('ok')},track(){return Promise.resolve('ok')},presenceState(){return {}}};
