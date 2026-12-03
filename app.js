@@ -5327,7 +5327,7 @@ function patiDmRecordTimerStart(){
  };
  update();patiDmRecordTimer=setInterval(update,500);
 }
-async function uploadDmFile(file,type,receiver){if(!file?.size||file.size>8388608)throw Error('Dosya en fazla 8 MB olabilir.');const mime=file.type.split(';')[0];if(type==='image'&&!['image/jpeg','image/png','image/webp','image/gif'].includes(mime))throw Error('JPG, PNG, WebP veya GIF seç.');if(type==='audio'&&!['audio/webm','audio/mp4','audio/ogg','audio/mpeg'].includes(mime))throw Error('Ses biçimi desteklenmiyor.');const ext=type==='image'?(mime==='image/gif'?'gif':mime==='image/png'?'png':mime==='image/webp'?'webp':'jpg'):(mime==='audio/mp4'?'m4a':mime==='audio/ogg'?'ogg':mime==='audio/mpeg'?'mp3':'webm');const author=me?.id;if(!author)throw Error('Mesaj göndermek için giriş yap.');const path=author+'/'+crypto.randomUUID()+'.'+ext;const up=await sb.storage.from('patiyiz-private-messages').upload(path,file,{contentType:mime});if(up.error)throw up.error;try{if(me?.id!==author)throw Error('Oturum değişti. Mesaj gönderilmedi.');const m=await sb.from('messages').insert({sender_id:author,receiver_id:receiver,body:type==='audio'?'🎤 Sesli mesaj':mime==='image/gif'?'🎞️ GIF':'📷 Fotoğraf',attachment_type:type,attachment_path:path}).select('*').single();if(m.error)throw m.error;return m.data}catch(error){try{await sb.storage.from('patiyiz-private-messages').remove([path])}catch(cleanup){console.warn('Gönderilemeyen medya temizlenemedi',cleanup)}throw error}}
+async function uploadDmFile(file,type,receiver){if(globalThis.BUCHEE_OFFLINE_DEV)throw Error('Fotoğraf ve ses gönderimi canlı sunucu bağlantısı gerektirir.');if(!file?.size||file.size>8388608)throw Error('Dosya en fazla 8 MB olabilir.');const mime=file.type.split(';')[0];if(type==='image'&&!['image/jpeg','image/png','image/webp','image/gif'].includes(mime))throw Error('JPG, PNG, WebP veya GIF seç.');if(type==='audio'&&!['audio/webm','audio/mp4','audio/ogg','audio/mpeg'].includes(mime))throw Error('Ses biçimi desteklenmiyor.');const ext=type==='image'?(mime==='image/gif'?'gif':mime==='image/png'?'png':mime==='image/webp'?'webp':'jpg'):(mime==='audio/mp4'?'m4a':mime==='audio/ogg'?'ogg':mime==='audio/mpeg'?'mp3':'webm');const author=me?.id;if(!author)throw Error('Mesaj göndermek için giriş yap.');const path=author+'/'+crypto.randomUUID()+'.'+ext;const up=await sb.storage.from('patiyiz-private-messages').upload(path,file,{contentType:mime});if(up.error)throw up.error;try{if(me?.id!==author)throw Error('Oturum değişti. Mesaj gönderilmedi.');const m=await sb.from('messages').insert({sender_id:author,receiver_id:receiver,body:type==='audio'?'🎤 Sesli mesaj':mime==='image/gif'?'🎞️ GIF':'📷 Fotoğraf',attachment_type:type,attachment_path:path}).select('*').single();if(m.error)throw m.error;return m.data}catch(error){try{await sb.storage.from('patiyiz-private-messages').remove([path])}catch(cleanup){console.warn('Gönderilemeyen medya temizlenemedi',cleanup)}throw error}}
 const patiDmSignedCache=new Map();
 const patiDmSigningPending=new Map();
 // Reuse previously opened authenticated images while this browser tab is active.
@@ -5462,6 +5462,7 @@ async function sendDmImage(file){
  finally{if(!retained)URL.revokeObjectURL(local);dmMediaSending=false}
 }
 async function startDmRecord(){
+ if(globalThis.BUCHEE_OFFLINE_DEV)throw Error('Sesli mesaj gönderimi canlı sunucu bağlantısı gerektirir.');
  if(!personId||!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error('Bu cihaz ses kaydını desteklemiyor.');
  if(dmRecorder)return;
  const recipient=personId;
@@ -5596,7 +5597,7 @@ async function patiDmDeleteConversation(peer, skipConfirmation = false){
  if(me?.id!==owner)return;
  const state=patiDmHiddenState();
  state.cutoffs.set(peer,res.data[0].hidden_at);state.ready=true;
- patiDmThreads.delete(patiDmThreadKey(peer));
+ patiDmThreads.delete(patiDmThreadKey(peer));bucheeDmDrafts.delete(patiDmThreadKey(peer));
  if(patiDmInbox.owner===owner)patiDmInbox.rows=patiDmInbox.rows.filter(x=>x.peer_id!==peer);
  if(personId===peer){personId='';mobileChatOpen=false;patiDmPendingLatestPeer='';patiDmTypingInput('')}
  if(!skipConfirmation){patiDmSafeRender();navRender();notify('Sohbet listenden kaldırıldı.');}
@@ -5628,7 +5629,8 @@ function patiDmRemoveCached(id){
 function patiDmSafeRender(){
  if(view!=='messages')return;
  const before=document.querySelector('#message-form input[name="body"],#pati-group-message-form input[name="group_body"]');
- const draft=before?.value||'',focus=document.activeElement===before;
+ const previousPeer=before?.closest('.chat-window')?.dataset.chatPerson||'';
+ const draft=before?.value||'',focus=!!before&&document.activeElement===before;
  const pos=before?.selectionStart??draft.length,reply=before?.form?.dataset.reply||'';
  const search=document.querySelector('#pati-dm-search');
  const filter=search?.value||'',searchFocused=document.activeElement===search;
@@ -5636,7 +5638,7 @@ function patiDmSafeRender(){
  const nextSearch=document.querySelector('#pati-dm-search');
  if(nextSearch){nextSearch.value=filter;if(filter)nextSearch.dispatchEvent(new Event('input'));if(searchFocused)nextSearch.focus({preventScroll:true})}
  const after=document.querySelector('#message-form input[name="body"],#pati-group-message-form input[name="group_body"]');
- if(after){after.value=draft;if(reply){after.form.dataset.reply=reply;if(bucheeDemoEnabled){const box=after.form.querySelector('.pati-dm-reply-compose');const original=patiDmFindMessage(reply);if(box&&original){box.hidden=false;const strong=box.querySelector('strong');if(strong)strong.textContent=cut(original.attachment_type==='image'?'Fotoğraf':original.attachment_type==='audio'?'Sesli mesaj':original.body||'Medya',95);after.placeholder='Yanıtını yaz...'}}}
+ if(before&&after&&previousPeer&&after.closest('.chat-window')?.dataset.chatPerson===previousPeer){after.value=draft;if(reply){after.form.dataset.reply=reply;if(bucheeDemoEnabled){const box=after.form.querySelector('.pati-dm-reply-compose');const original=patiDmFindMessage(reply);if(box&&original){box.hidden=false;const strong=box.querySelector('strong');if(strong)strong.textContent=cut(original.attachment_type==='image'?'Fotoğraf':original.attachment_type==='audio'?'Sesli mesaj':original.body||'Medya',95);after.placeholder='Yanıtını yaz...'}}}
   if(focus){after.focus({preventScroll:true});after.setSelectionRange(pos,pos)}}
 }
 async function patiDmLoadInbox(reset=false,quiet=false){
@@ -6312,7 +6314,7 @@ function messagesPage(){
  if(personId&&typeof patiDmPinFetch==='function')void patiDmPinFetch(personId);
  const pinBanner=typeof patiDmPinnedBanner==='function'?patiDmPinnedBanner(personId,conv):'';
  const groupUnread=patiGroupInboxState.owner===me.id?patiGroupInboxState.rows.reduce((sum,row)=>sum+Number(row.unread_count||0),0):0;
- const unreadTotal=(inbox?.ready&&patiDmReadReceiptsEnabled()?inbox.rows.reduce((sum,row)=>sum+Number(row.unread_count||0),0):indexed.unreadTotal)+groupUnread;
+ const unreadTotal=(!globalThis.BUCHEE_OFFLINE_DEV&&inbox?.ready&&patiDmReadReceiptsEnabled()?inbox.rows.reduce((sum,row)=>sum+Number(row.unread_count||0),0):indexed.unreadTotal)+groupUnread;
  const byMessageId=new Map([...merged.values()].map(m=>[m.id,m]));
  const showReadReceipts=patiDmReadReceiptsEnabled()&&(personId?profile(personId).read_receipts_enabled!==false:true);const replyText=x=>{const orig=byMessageId.get(x.reply_to);return orig?cut(orig.attachment_type==='image'?'Fotoğraf':orig.attachment_type==='audio'?'Sesli mesaj':orig.body||'Medya',65):'Önceki mesaj'};
  const replyPreview=x=>x.reply_to?'<button type="button" class="pati-dm-reply-preview" data-action="dm-reply-jump" data-id="'+esc(x.reply_to)+'" aria-label="Yanıtlanan mesaja git"><span>↳ Yanıtlanan mesaj</span><strong>'+esc(replyText(x))+'</strong></button>':'';
@@ -10704,8 +10706,10 @@ document.addEventListener('submit',async e=>{let form=e.target,id=form.id;if(id=
  const title=str('group_title');
  const members=[...form.querySelectorAll('input[name="group_members"]:checked')].map(x=>x.value);
  if(!title||title.length>80||members.length>19)throw Error('Grup adı veya üye sayısı geçersiz.');
+ if(globalThis.BUCHEE_OFFLINE_DEV)throw Error('Grup oluşturma canlı sunucu bağlantısı gerektirir.');
  const out=await sb.rpc('patiyiz_create_group_chat',{p_title:title,p_members:members});
  if(out.error)throw out.error;
+ if(typeof out.data!=='string'||!out.data)throw Error('Grup oluşturulamadı.');
  closeModal(true);await patiGroupOpen(out.data);notify('Grup oluşturuldu.');break;
 }
 case 'pati-group-message-form':{
