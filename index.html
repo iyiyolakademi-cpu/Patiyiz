@@ -1999,4 +1999,25 @@ html[data-pati-theme="dark"] #main-content .pati-dm-layout .buchee-dm-filterbar 
 html[data-pati-theme="dark"] #main-content .pati-dm-layout .buchee-dm-filterbar button[aria-pressed="true"]{background:#eee;color:#111;border-color:#eee}
 @media(prefers-reduced-motion:reduce){#main-content .pati-dm-layout :is(.bubble-chat,.chat-person,.buchee-dm-filterbar button){animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
+<style id="buchee-dock-position-20261203">
+/* Geometry only: retain the existing black capsule, icons, colors and actions. */
+@media(max-width:800px){
+html[data-pati-view]:not([data-pati-view="messages"]):not([data-pati-view="rewards"]):not([data-pati-view="shop"]) #app-root:not(.hidden)>#mobile-nav.mobile-bottom{
+ bottom:max(6px,calc(env(safe-area-inset-bottom,0px) - 6px))!important;
+ inset-block-end:max(6px,calc(env(safe-area-inset-bottom,0px) - 6px))!important;
+ height:62px!important;min-height:62px!important;max-height:62px!important;
+ padding:4px 9px!important;box-sizing:border-box!important;
+}
+html[data-pati-view]:not([data-pati-view="messages"]):not([data-pati-view="rewards"]):not([data-pati-view="shop"]) #app-root:not(.hidden)>#mobile-nav.mobile-bottom>.mobile-nav-btn{
+ height:50px!important;min-height:44px!important;max-height:50px!important;
+ padding-block:2px!important;
+}
+}
+@media(max-width:740px){
+html[data-pati-view="reels"]{
+ --buchee-reels-nav-bottom:max(6px,calc(env(safe-area-inset-bottom,0px) - 6px));
+ --buchee-reels-nav-height:62px;
+}
+}
+</style>
 </body></html>
