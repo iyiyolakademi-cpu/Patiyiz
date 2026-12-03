@@ -278,7 +278,7 @@ window.BUCHEE_RELEASE="20261123-blog-content-v4";
 <script src="buchee-demo-config.js?v=1" defer></script>
 <script src="buchee-story-tools.js?v=20261129-question-v7" defer></script>
 <script src="buchee-places-demo.js?v=20261129-places-v1" defer></script>
-<script src="app.js?v=20261129-places-v1" defer></script>
+<script src="app.js?v=20261203-dm-v2" defer></script>
 <script src="patiyiz-header-feed-menu-20261031.js?v=20261124-desktop-only-v8"></script>
 <script src="patiyiz-dm-emoji-picker-20261101.js?v=1" defer></script>
 <style id="pati-critical-mobile-feed-20261101">
@@ -633,7 +633,7 @@ body #pati-create-sheet .pati-create-dismiss:focus-visible{
 
 <script defer src="buchee-story-gestures-20261123.js?v=1"></script>
 <script defer src="buchee-media-micro-interactions-20261123.js?v=1"></script>
-<script defer src="buchee-usability-batch-20261123.js?v=3"></script>
+<script defer src="buchee-usability-batch-20261123.js?v=20261203-dm-v2"></script>
 <link rel="stylesheet" href="buchee-reward-photos-orientation-20261123.css?v=3">
 <link rel="stylesheet" href="buchee-post-black-center-cycle-20261123.css?v=4">
 <link rel="stylesheet" href="buchee-force-portrait-mobile-20261123.css?v=20261123-no-rotation-v5">
@@ -1975,4 +1975,28 @@ html[data-buchee-design="demo"] :is(#modal-root,#pati-create-sheet,#main-content
 @media(max-width:740px){html[data-buchee-design="demo"] #app-root #main-content{min-width:0!important;max-width:100%!important;box-sizing:border-box!important}html[data-buchee-design="demo"] #main-content .pati-settings-list{padding-inline:12px!important}html[data-buchee-design="demo"] #main-content .pati-search-top{padding-inline:12px!important}}
 @media(prefers-reduced-motion:reduce){html[data-buchee-design="demo"] #main-content :is(.pati-feed-card,.pati-settings-row,.pati-alert-row,.pati-explore-gallery),html[data-buchee-design="demo"] #pati-create-sheet .pati-create-modal{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style><link rel="stylesheet" href="buchee-places-demo.css?v=20261129-places-v1">
+<style id="buchee-dm-v2-quality">
+/* Scope all changes to existing direct messaging screens. */
+#main-content .pati-dm-layout .buchee-dm-filterbar{display:flex;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none;padding:10px 12px 7px;flex:0 0 auto;background:transparent}
+#main-content .pati-dm-layout .buchee-dm-filterbar::-webkit-scrollbar{display:none}
+#main-content .pati-dm-layout .buchee-dm-filterbar button{white-space:nowrap;flex:none;min-height:40px;padding:8px 11px;border:1px solid #e6e6e6;border-radius:999px;background:#f6f6f6;color:#171717;font:650 12px/1.25 system-ui,sans-serif;cursor:pointer}
+#main-content .pati-dm-layout .buchee-dm-filterbar button[aria-pressed="true"]{background:#171717;color:#fff;border-color:#171717}
+#main-content .pati-dm-layout .buchee-dm-filterbar button:focus-visible,#main-content .buchee-dm-chat-search:focus-visible{outline:2px solid #808080;outline-offset:2px}
+#main-content .pati-dm-layout .pati-dm-list-row[hidden],#main-content .buchee-dm-filter-empty[hidden]{display:none!important}
+#main-content .pati-dm-layout .buchee-dm-filter-empty{padding:24px 12px;text-align:center;color:#777;font-size:13px}
+#main-content .pati-dm-layout .chat-person-info{min-width:0}
+#main-content .pati-dm-layout .chat-person-info :is(strong,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#main-content .pati-dm-layout .chat-person:has(.chat-unread) .chat-person-info strong{font-weight:800!important}
+#main-content .pati-dm-layout .chat-person:has(.chat-unread) .chat-person-info small{font-weight:650!important}
+#main-content .pati-dm-layout .chat-window>header .buchee-dm-chat-search{display:inline-flex!important;flex:0 0 44px;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;min-height:44px;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer;padding:0}
+#main-content .pati-dm-layout .buchee-dm-chat-search svg{width:22px;height:22px}
+#main-content .pati-dm-layout .chat-history{overscroll-behavior-y:contain;min-height:0;scrollbar-width:thin}
+#main-content .pati-dm-layout .bubble-chat{overflow-wrap:anywhere;word-break:normal}
+#main-content .pati-dm-layout .chat-form input[name="body"]{min-width:0;font-size:16px}
+@media(min-width:901px){#main-content .pati-dm-layout .chat-people{min-width:0;overflow-y:auto;overscroll-behavior-y:contain}#main-content .pati-dm-layout .chat-window{min-width:0;min-height:0}#main-content .pati-dm-layout .chat-window>header .chat-view-profile{white-space:nowrap}}
+@media(max-width:740px){#main-content .pati-dm-layout .chat-window>header .buchee-dm-chat-search{flex-basis:40px;min-width:40px;width:40px}#main-content .pati-dm-layout .chat-window>header .chat-view-profile{font-size:12px!important;padding-inline:8px!important;min-width:0!important}}
+html[data-pati-theme="dark"] #main-content .pati-dm-layout .buchee-dm-filterbar button{background:#202020;color:#eee;border-color:#383838}
+html[data-pati-theme="dark"] #main-content .pati-dm-layout .buchee-dm-filterbar button[aria-pressed="true"]{background:#eee;color:#111;border-color:#eee}
+@media(prefers-reduced-motion:reduce){#main-content .pati-dm-layout :is(.bubble-chat,.chat-person,.buchee-dm-filterbar button){animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
 </body></html>
