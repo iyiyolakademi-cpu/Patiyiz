@@ -278,7 +278,7 @@ window.BUCHEE_RELEASE="20261123-blog-content-v4";
 <script src="buchee-demo-config.js?v=1" defer></script>
 <script src="buchee-story-tools.js?v=20261129-question-v7" defer></script>
 <script src="buchee-places-demo.js?v=20261129-places-v1" defer></script>
-<script src="app.js?v=20261206-post-undo-v1" defer></script>
+<script src="app.js?v=20261206-comfort-pass-v1" defer></script>
 <script src="patiyiz-header-feed-menu-20261031.js?v=20261124-desktop-only-v8"></script>
 <script src="patiyiz-dm-emoji-picker-20261101.js?v=1" defer></script>
 <style id="pati-critical-mobile-feed-20261101">
@@ -2128,5 +2128,25 @@ html body #story-overlay .pati-story-activity-avatar>.avatar{width:100%!importan
 #toasts .buchee-undo-time{position:absolute;bottom:0;left:0;width:100%;height:3px;background:#fff9;transform-origin:left;animation:bucheeUndoTime 8s linear forwards;pointer-events:none}
 @keyframes bucheeUndoTime{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 @media(prefers-reduced-motion:reduce){#toasts .buchee-undo-time{animation:none}}
+</style>
+<style id="buchee-comfort-pass-20261206">
+/* Shared interaction polish: no geometry changes to desktop navigation. */
+html body #main-content :is(.pati-feed-card,.pati-profile-row,.pati-search-user,.pati-reel-rail,.pati-actionbar) button,
+html body #story-overlay button{ -webkit-tap-highlight-color:transparent;touch-action:manipulation }
+html body #story-overlay :is(.story-hit,.story-viewers-sheet button){touch-action:auto}
+html body #main-content :is(.pati-actionbar,.pati-reel-rail) button:focus-visible,
+html body #mobile-nav button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+html body #main-content .pati-feed-card .pati-feed-card-header .pati-profile-row>span:not(.avatar){min-width:0}
+html body #main-content .pati-feed-card .pati-feed-card-header .pati-profile-row>span:not(.avatar)>:is(strong,small){max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:740px){
+ html body #main-content .pati-feed-card .pati-feed-card-header .pati-profile-row{min-height:44px}
+ html body #main-content .pati-feed-card .pati-post-more{min-height:44px;min-width:40px}
+ html body #main-content .pati-actionbar>button{min-height:44px}
+ html body #story-overlay .buchee-story-reply input{font-size:16px!important;min-width:0}
+ html body #story-overlay .buchee-story-reply .pati-story-like{min-width:44px!important;min-height:44px!important;flex-shrink:0}
+}
+@media(prefers-reduced-motion:reduce){
+ html body #main-content :is(.pati-like-pop,.pati-view-enter),html body #mobile-nav,html body #story-overlay .buchee-micro-heart{animation:none!important;transition:none!important}
+}
 </style>
 </body></html>
