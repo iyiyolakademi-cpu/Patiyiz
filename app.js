@@ -5406,7 +5406,7 @@ function patiDmRecordTimerStart(){
  };
  update();patiDmRecordTimer=setInterval(update,500);
 }
-async function uploadDmFile(file,type,receiver){if(globalThis.BUCHEE_OFFLINE_DEV)throw Error('Fotoğraf ve ses gönderimi canlı sunucu bağlantısı gerektirir.');if(!file?.size||file.size>8388608)throw Error('Dosya en fazla 8 MB olabilir.');const mime=file.type.split(';')[0];if(type==='image'&&!['image/jpeg','image/png','image/webp','image/gif'].includes(mime))throw Error('JPG, PNG, WebP veya GIF seç.');if(type==='audio'&&!['audio/webm','audio/mp4','audio/ogg','audio/mpeg'].includes(mime))throw Error('Ses biçimi desteklenmiyor.');const ext=type==='image'?(mime==='image/gif'?'gif':mime==='image/png'?'png':mime==='image/webp'?'webp':'jpg'):(mime==='audio/mp4'?'m4a':mime==='audio/ogg'?'ogg':mime==='audio/mpeg'?'mp3':'webm');const author=me?.id;if(!author)throw Error('Mesaj göndermek için giriş yap.');const path=author+'/'+crypto.randomUUID()+'.'+ext;const up=await sb.storage.from('patiyiz-private-messages').upload(path,file,{contentType:mime});if(up.error)throw up.error;try{if(me?.id!==author)throw Error('Oturum değişti. Mesaj gönderilmedi.');const m=await sb.from('messages').insert({sender_id:author,receiver_id:receiver,body:type==='audio'?'🎤 Sesli mesaj':mime==='image/gif'?'🎞️ GIF':'📷 Fotoğraf',attachment_type:type,attachment_path:path}).select('*').single();if(m.error)throw m.error;return m.data}catch(error){try{await sb.storage.from('patiyiz-private-messages').remove([path])}catch(cleanup){console.warn('Gönderilemeyen medya temizlenemedi',cleanup)}throw error}}
+async function uploadDmFile(file,type,receiver){if(!file?.size||file.size>8388608)throw Error('Dosya en fazla 8 MB olabilir.');const mime=file.type.split(';')[0];if(type==='image'&&!['image/jpeg','image/png','image/webp','image/gif'].includes(mime))throw Error('JPG, PNG, WebP veya GIF seç.');if(type==='audio'&&!['audio/webm','audio/mp4','audio/ogg','audio/mpeg'].includes(mime))throw Error('Ses biçimi desteklenmiyor.');const ext=type==='image'?(mime==='image/gif'?'gif':mime==='image/png'?'png':mime==='image/webp'?'webp':'jpg'):(mime==='audio/mp4'?'m4a':mime==='audio/ogg'?'ogg':mime==='audio/mpeg'?'mp3':'webm');const author=me?.id;if(!author)throw Error('Mesaj göndermek için giriş yap.');const path=author+'/'+crypto.randomUUID()+'.'+ext;const up=await sb.storage.from('patiyiz-private-messages').upload(path,file,{contentType:mime});if(up.error)throw up.error;try{if(me?.id!==author)throw Error('Oturum değişti. Mesaj gönderilmedi.');const m=await sb.from('messages').insert({sender_id:author,receiver_id:receiver,body:type==='audio'?'🎤 Sesli mesaj':mime==='image/gif'?'🎞️ GIF':'📷 Fotoğraf',attachment_type:type,attachment_path:path}).select('*').single();if(m.error)throw m.error;return m.data}catch(error){try{await sb.storage.from('patiyiz-private-messages').remove([path])}catch(cleanup){console.warn('Gönderilemeyen medya temizlenemedi',cleanup)}throw error}}
 const patiDmSignedCache=new Map();
 const patiDmSigningPending=new Map();
 // Reuse previously opened authenticated images while this browser tab is active.
@@ -5541,7 +5541,7 @@ async function sendDmImage(file){
  finally{if(!retained)URL.revokeObjectURL(local);dmMediaSending=false}
 }
 async function startDmRecord(){
- if(globalThis.BUCHEE_OFFLINE_DEV)throw Error('Sesli mesaj gönderimi canlı sunucu bağlantısı gerektirir.');
+ 
  if(!personId||!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error('Bu cihaz ses kaydını desteklemiyor.');
  if(dmRecorder)return;
  const recipient=personId;
@@ -9033,6 +9033,7 @@ async function patiStorageUploadConfirmed(bucket,key,expectedBytes){
  }catch(_){return false}
 }
 async function uploadPrivatePublicationMedia(file,kind){
+ if(window.BUCHEE_OFFLINE_DEV)return file?.size?URL.createObjectURL(file):null;
  if(!globalThis.PatiyizPrivateMedia)throw Error('Güvenli medya yükleyici başlatılamadı. Sayfayı yenile.');
  if(!file?.size)return null;
  if(navigator.onLine===false)throw Error('Medya yüklemek için internet bağlantısı gerekli.');
@@ -9049,6 +9050,7 @@ async function uploadPrivatePublicationMedia(file,kind){
 }
 async function uploadVideo(file){
  if(!file||!file.size)return null;
+ if(window.BUCHEE_OFFLINE_DEV){if(file.size>8*1024*1024)throw Error('Video 8 MB altında olmalı.');return URL.createObjectURL(file)}
  const max=8*1024*1024;
  // Buchee caps uploads at 8 MB per video. Try local compression without
  // uploading the original when a supported browser can preserve the sound.
@@ -9083,7 +9085,7 @@ async function uploadVideo(file){
  if(result?.error)throw result.error;
  return sb.storage.from('patiyiz-videos').getPublicUrl(key).data.publicUrl;
 }
-async function upload(file){if(!file||!file.size)return null;if(navigator.onLine===false)throw Error('İnternet bağlantısı yok. Fotoğrafı bağlantı geldiğinde yükle.');if(file.size>30*1024*1024)throw Error('Fotoğraf en fazla 30 MB olabilir.');uploadStatus('Fotoğraf hazırlanıyor…');const prepared=await preparePhoto(file);const ext=prepared.type==='image/png'?'png':prepared.type==='image/webp'?'webp':'jpg';const key=me.id+'/'+crypto.randomUUID()+'.'+ext;uploadStatus('Fotoğraf yükleniyor…');let up;for(let attempt=0;attempt<2;attempt++){try{up=(typeof window!=='undefined'&&window.PatiyizReliableUpload?.upload)?await window.PatiyizReliableUpload.upload({sb,projectUrl:cfg.supabaseUrl,bucket:'patiyiz-media',key,file:prepared,contentType:prepared.type,onProgress:p=>uploadStatus('Fotoğraf yükleniyor… %'+p)}):await sb.storage.from('patiyiz-media').upload(key,prepared,{contentType:prepared.type,cacheControl:'86400',upsert:false});if(!up.error)break;if(await patiStorageUploadConfirmed('patiyiz-media',key,prepared.size)){up={error:null};break}if(attempt===1||!patiUploadRetryable(up.error))throw up.error}catch(err){if(await patiStorageUploadConfirmed('patiyiz-media',key,prepared.size)){up={error:null};break}if(attempt===1||!patiUploadRetryable(err))throw err}uploadStatus('Bağlantı yeniden deneniyor…');await new Promise(r=>setTimeout(r,900))}if(up?.error)throw up.error;uploadStatus('Paylaşım hazırlanıyor…');return sb.storage.from('patiyiz-media').getPublicUrl(key).data.publicUrl}
+async function upload(file){if(!file||!file.size)return null;if(window.BUCHEE_OFFLINE_DEV)return URL.createObjectURL(await preparePhoto(file));if(navigator.onLine===false)throw Error('İnternet bağlantısı yok. Fotoğrafı bağlantı geldiğinde yükle.');if(file.size>30*1024*1024)throw Error('Fotoğraf en fazla 30 MB olabilir.');uploadStatus('Fotoğraf hazırlanıyor…');const prepared=await preparePhoto(file);const ext=prepared.type==='image/png'?'png':prepared.type==='image/webp'?'webp':'jpg';const key=me.id+'/'+crypto.randomUUID()+'.'+ext;uploadStatus('Fotoğraf yükleniyor…');let up;for(let attempt=0;attempt<2;attempt++){try{up=(typeof window!=='undefined'&&window.PatiyizReliableUpload?.upload)?await window.PatiyizReliableUpload.upload({sb,projectUrl:cfg.supabaseUrl,bucket:'patiyiz-media',key,file:prepared,contentType:prepared.type,onProgress:p=>uploadStatus('Fotoğraf yükleniyor… %'+p)}):await sb.storage.from('patiyiz-media').upload(key,prepared,{contentType:prepared.type,cacheControl:'86400',upsert:false});if(!up.error)break;if(await patiStorageUploadConfirmed('patiyiz-media',key,prepared.size)){up={error:null};break}if(attempt===1||!patiUploadRetryable(up.error))throw up.error}catch(err){if(await patiStorageUploadConfirmed('patiyiz-media',key,prepared.size)){up={error:null};break}if(attempt===1||!patiUploadRetryable(err))throw err}uploadStatus('Bağlantı yeniden deneniyor…');await new Promise(r=>setTimeout(r,900))}if(up?.error)throw up.error;uploadStatus('Paylaşım hazırlanıyor…');return sb.storage.from('patiyiz-media').getPublicUrl(key).data.publicUrl}
 /* Publication transaction: protect against duplicate posts and clean up only unreferenced, owned media. */
 function publicationMediaReference(url,owner){
  const privatePath=globalThis.PatiyizPrivateMedia?.getPath(url);
@@ -10806,7 +10808,7 @@ document.addEventListener('submit',async e=>{let form=e.target,id=form.id;if(id=
  const title=str('group_title');
  const members=[...form.querySelectorAll('input[name="group_members"]:checked')].map(x=>x.value);
  if(!title||title.length>80||members.length>19)throw Error('Grup adı veya üye sayısı geçersiz.');
- if(globalThis.BUCHEE_OFFLINE_DEV)throw Error('Grup oluşturma canlı sunucu bağlantısı gerektirir.');
+ 
  const out=await sb.rpc('patiyiz_create_group_chat',{p_title:title,p_members:members});
  if(out.error)throw out.error;
  if(typeof out.data!=='string'||!out.data)throw Error('Grup oluşturulamadı.');
@@ -11099,11 +11101,26 @@ function bucheeStartOfflineDevelopment(){
   patiyiz_story_views:demo.storyViews,patiyiz_story_likes:demo.storyLikes,patiyiz_story_responses:demo.storyResponses,patiyiz_close_friends:demo.closeFriends,post_likes:demo.likes,post_saves:demo.saves,patiyiz_reposts:demo.reposts,question_replies:demo.replies,
   patiyiz_post_collaborators:demo.collaborators,patiyiz_post_view_totals:demo.viewTotals,buchee_polls:demo.polls,
   patiyiz_dm_reactions:[],patiyiz_dm_message_pins:[],patiyiz_dm_accepted_requests:[],patiyiz_dm_hidden_threads:[],message_hidden:[]};
- const writable=new Set(['question_votes','replies','profiles','patiyiz_stories','patiyiz_story_likes','patiyiz_story_responses','patiyiz_close_friends','buchee_story_privacy','buchee_account_country','patiyiz_post_collaborators','comments','post_likes','post_saves','patiyiz_reposts','follows','messages','notifications','patiyiz_dm_reactions','patiyiz_dm_message_pins','patiyiz_dm_accepted_requests','patiyiz_dm_hidden_threads','message_hidden']);
- for(const table of writable)tables[table]=tables[table].map(row=>({...row}));
- const response=()=>Promise.resolve({data:[],error:null,count:0});
+ const writable=new Set(['posts','buchee_polls','buchee_poll_votes','patiyiz_group_chats','patiyiz_group_members','patiyiz_group_messages','patiyiz_dm_themes','patiyiz_scheduled_messages','patiyiz_post_pins','patiyiz_comment_pins','patiyiz_follow_requests','patiyiz_restricted_accounts','user_blocks','comment_likes','verification_requests','question_votes','replies','profiles','patiyiz_stories','patiyiz_story_likes','patiyiz_story_responses','patiyiz_close_friends','buchee_story_privacy','buchee_account_country','patiyiz_post_collaborators','comments','post_likes','post_saves','patiyiz_reposts','follows','messages','notifications','patiyiz_dm_reactions','patiyiz_dm_message_pins','patiyiz_dm_accepted_requests','patiyiz_dm_hidden_threads','message_hidden']);
+ for(const table of writable)tables[table]=(tables[table]||[]).map(row=>({...row}));
+ const media=new Map();
+ const storage=bucket=>{
+  const key=path=>bucket+'/'+path;
+  return {
+   upload:async(path,file)=>{const old=media.get(key(path));if(old)URL.revokeObjectURL(old.url);media.set(key(path),{file,url:URL.createObjectURL(file)});return {data:{path},error:null}},
+   download:async path=>{const item=media.get(key(path));return {data:item?.file||null,error:item?null:{message:'Demo dosyası bulunamadı.'}}},
+   remove:async paths=>{for(const path of paths){const item=media.get(key(path));if(item)URL.revokeObjectURL(item.url);media.delete(key(path))}return {data:[],error:null}},
+   createSignedUrl:async path=>({data:{signedUrl:media.get(key(path))?.url||''},error:null}),
+   getPublicUrl:path=>({data:{publicUrl:media.get(key(path))?.url||''}})
+  };
+ };
+ const groupInbox=()=>tables.patiyiz_group_members.filter(m=>m.user_id===id).flatMap(m=>{
+  const g=tables.patiyiz_group_chats.find(g=>g.id===m.group_id);if(!g)return [];
+  const last=tables.patiyiz_group_messages.filter(x=>x.group_id===g.id).at(-1);
+  return [{user_id:id,group_id:g.id,title:g.title,activity_at:last?.created_at||g.created_at,last_body:last?.body||'',last_sender_id:last?.sender_id,unread_count:0}]
+ });
  const channel={on(){return this},subscribe(){return this},unsubscribe(){return Promise.resolve('ok')},send(){return Promise.resolve('ok')},track(){return Promise.resolve('ok')},presenceState(){return {}}};
- sb={from:table=>bucheeDemoQuery(tables[table]||[],writable.has(table)),rpc:(name,args)=>bucheeDemoRpc(tables,name,args),channel:()=>({...channel}),removeChannel:()=>Promise.resolve(),storage:{from:()=>({upload:()=>response(),download:()=>response(),remove:()=>response(),createSignedUrl:()=>response(),getPublicUrl:()=>({data:{publicUrl:''}})})},auth:{getSession:()=>Promise.resolve({data:{session:null},error:null}),getUser:()=>Promise.resolve({data:{user:me},error:null}),updateUser:({data})=>{me.user_metadata={...me.user_metadata,...data};return Promise.resolve({data:{user:me},error:null})},signOut:()=>Promise.resolve({error:null})}};
+ sb={from:table=>bucheeDemoQuery(table==='patiyiz_group_inbox'?groupInbox():tables[table]||[],writable.has(table)),rpc:(name,args)=>bucheeDemoRpc(tables,name,args),channel:()=>({...channel}),removeChannel:()=>Promise.resolve(),storage:{from:storage},auth:{getSession:()=>Promise.resolve({data:{session:null},error:null}),getUser:()=>Promise.resolve({data:{user:me},error:null}),updateUser:({data})=>{me.user_metadata={...me.user_metadata,...data};return Promise.resolve({data:{user:me},error:null})},signOut:()=>Promise.resolve({error:null})}};
  const {display_name,handle}=demo.profiles[0];
  me={id,email:'demo@offline.invalid',user_metadata:{display_name,handle,buchee_feed_favorites:['ece','mert','selin']}};
  Object.assign(data,demo);
