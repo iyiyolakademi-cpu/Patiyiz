@@ -240,6 +240,46 @@ function bucheeDemoData(id) {
 
 function bucheeDemoRpc(tables,name,args={}) {
  const viewer=tables.profiles[0].id;
+ const ok=data=>Promise.resolve({data,error:null});
+ const fail=message=>Promise.resolve({data:null,error:{message}});
+ if(name==='patiyiz_create_group_chat'){
+  const id=crypto.randomUUID(),created_at=new Date().toISOString();
+  tables.patiyiz_group_chats.push({id,title:args.p_title,creator_id:viewer,created_at});
+  for(const user_id of new Set([viewer,...(args.p_members||[])]))tables.patiyiz_group_members.push({group_id:id,user_id,role:user_id===viewer?'owner':'member',created_at});
+  return ok(id);
+ }
+ if(name==='patiyiz_group_mark_read')return ok(null);
+ if(name==='patiyiz_group_set_role'||name==='patiyiz_group_add_member'||name==='patiyiz_group_remove_member'||name==='patiyiz_group_set_photo'){
+  const group=tables.patiyiz_group_chats.find(g=>g.id===args.p_group);
+  if(!group)return fail('Grup bulunamadı.');
+  const members=tables.patiyiz_group_members;
+  const member=members.find(m=>m.group_id===group.id&&m.user_id===(args.p_user||args.p_member));
+  if(name==='patiyiz_group_set_role'&&member)member.role=args.p_role;
+  if(name==='patiyiz_group_add_member'&&!member)members.push({group_id:group.id,user_id:args.p_user,role:'member'});
+  if(name==='patiyiz_group_remove_member'&&member)members.splice(members.indexOf(member),1);
+  if(name==='patiyiz_group_set_photo')group.avatar_path=args.p_path||args.p_avatar_path||null;
+  return ok(null);
+ }
+ if(name==='patiyiz_follow_action'){
+  const rows=tables.follows,i=rows.findIndex(r=>r.follower_id===viewer&&r.followee_id===args.p_target);
+  if(i>=0){rows.splice(i,1);return ok('unfollowed')}
+  const p=tables.profiles.find(p=>p.id===args.p_target);if(!p)return fail('Profil bulunamadı.');
+  if(p.is_private){const requests=tables.patiyiz_follow_requests,j=requests.findIndex(r=>r.requester_id===viewer&&r.target_id===p.id);if(j>=0){requests.splice(j,1);return ok('cancelled')}requests.push({requester_id:viewer,target_id:p.id,status:'pending'});return ok('requested')}
+  rows.push({follower_id:viewer,followee_id:p.id,created_at:new Date().toISOString()});return ok('following');
+ }
+ if(name==='buchee_cast_poll_vote'||name==='buchee_poll_results'){
+  const poll=tables.buchee_polls.find(p=>p.id===args.p_poll);
+  if(!poll)return fail('Anket bulunamadı.');
+  const votes=tables.buchee_poll_votes,own=votes.find(v=>v.poll_id===poll.id&&v.user_id===viewer);
+  if(name==='buchee_cast_poll_vote'){
+   if(poll.ends_at&&Date.parse(poll.ends_at)<=Date.now())return ok({status:'closed'});
+   if(own&&Date.parse(own.editable_until)<=Date.now())return ok({...own,status:'locked'});
+   const row=own||{poll_id:poll.id,user_id:viewer,editable_until:new Date(Date.now()+300000).toISOString()};
+   row.option_index=Number(args.p_option);if(!own)votes.push(row);return ok({...row,status:own?'updated':'created'});
+  }
+  const rows=votes.filter(v=>v.poll_id===poll.id),options=Array.isArray(poll.options)?poll.options:[];
+  return ok(options.map((_,option_index)=>({option_index,votes:rows.filter(v=>v.option_index===option_index).length,total:rows.length})));
+ }
  if(name==='patiyiz_record_story_view'){
   const story=tables.patiyiz_stories.find(row=>row.id===args.p_story_id);
   if(story&&story.author_id!==viewer&&!tables.patiyiz_story_views.some(v=>v.story_id===story.id&&v.viewer_id===viewer)){
