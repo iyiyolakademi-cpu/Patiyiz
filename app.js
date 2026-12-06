@@ -1012,7 +1012,7 @@ function patiFeedSoundButton(video){
 }
 // Size feed videos and photos to their own original width-to-height ratios.
 function setupFeedMediaRatios(){
- const demoPerf=bucheeDemoEnabled;
+ const demoPerf=true; // Bind each media element once, in live and demo modes.
  const set=(frame,w,h)=>{if(frame&&Number.isFinite(w)&&Number.isFinite(h)&&w>0&&h>0){
    const aspect=w/h;
    const reel=!!frame.closest('.pati-feed-reel-card');
@@ -1116,7 +1116,7 @@ let patiPreviousView='home';
  const patiViewTrail=[];
 let patiNavigatingBack=false;
 let patiSwipeNavDirection=0;
-let patiNavAnimationId=0;
+let patiNavAnimationId=0,patiViewMotion=null;
 function navigate(to){
  if(['pets','lost','adoption','care','wellness','healthfile','my-pet','knowledge'].includes(to))to='home';
  if(patiRightMenuDialog)patiCloseRightMenu();
@@ -1183,14 +1183,15 @@ function navigate(to){
  }else if(view==='profile'){
   requestAnimationFrame(()=>{window.scrollTo({top:0,left:0,behavior:'instant'});document.scrollingElement?.scrollTo(0,0)});
  }
- const mainElement=document.getElementById('main-content'),animationId=++patiNavAnimationId;
+ const mainElement=document.getElementById('main-content');++patiNavAnimationId;patiViewMotion?.cancel();
  const swipeDirection=patiSwipeNavDirection;patiSwipeNavDirection=0;
  if(mainElement&&window.matchMedia?.('(max-width:740px)')?.matches&&!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches){
   mainElement.classList.remove('pati-view-enter','pati-view-swipe-next','pati-view-swipe-prev');
-  void mainElement.offsetWidth;
-  mainElement.classList.add('pati-view-enter');
-  if(swipeDirection)mainElement.classList.add(swipeDirection>0?'pati-view-swipe-next':'pati-view-swipe-prev');
-  setTimeout(()=>{if(animationId===patiNavAnimationId)mainElement.classList.remove('pati-view-enter','pati-view-swipe-next','pati-view-swipe-prev')},260);
+  if(typeof mainElement.animate==='function'){
+   patiViewMotion?.cancel();
+   const offset=swipeDirection?(swipeDirection>0?12:-12):0;
+   patiViewMotion=mainElement.animate([{opacity:.92,transform:'translate3d('+offset+'px,4px,0)'},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:180,easing:'cubic-bezier(.2,.75,.25,1)'});
+  }
  }
  ensureViewData(view);
  if(view==='messages')markConversationRead();
@@ -3856,7 +3857,7 @@ function homePage(){
  const feedContents=bucheeHomeCategoryFeed(scoped?scoped.rows:list,patiHomeTab);
  const blogOnlyPosts=[...data.posts].filter(p=>p?.id&&!blocked.has(p.author_id)&&bucheeBlogParse(p.body)).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
  const blogCategories=['Tümü','Kişisel Gelişim','Felsefe','Kitap','Hayat','Psikoloji'];
- const blogMarkup=bucheeDemoEnabled&&!bucheeBlogOnlyView?'':'<section class="buchee-blog-directory"><div class="buchee-blog-directory-head"><div class="buchee-blog-title-line"><div><h1>Son Yazılar</h1></div><button type="button" class="buchee-blog-write" data-action="pati-create-blog">+ Yazı yaz</button></div></div><div class="buchee-blog-directory-list">'+(blogOnlyPosts.length?blogOnlyPosts.map(p=>{const b=bucheeBlogParse(p.body),a=profile(p.author_id),likes=data.likes.filter(x=>x.post_id===p.id).length;return '<article class="buchee-blog-directory-card"><button type="button" class="buchee-blog-read-card" data-action="buchee-blog-read" data-id="'+esc(p.id)+'"><strong>'+esc(b.title)+'</strong><span class="buchee-blog-directory-excerpt">'+esc(cut(b.body,150))+'</span><span class="buchee-blog-read-more">Oku →</span></button><div class="buchee-blog-directory-author">'+avatar(a,'s')+' '+esc(a.display_name||a.handle||'Buchee üyesi')+'</div><div class="buchee-blog-actions buchee-unified-actions"><button type="button" data-action="like" data-id="'+esc(p.id)+'" aria-pressed="'+liked.has(p.id)+'">'+bucheeFeedIcons.heart+' '+likes+'</button><button type="button" data-action="comment" data-id="'+esc(p.id)+'" aria-label="Yorum yap">'+bucheeFeedIcons.comment+' '+(p.comment_count||0)+'</button></div></article>'}).join(''):'<p class="buchee-blog-directory-empty">Henüz blog yazısı yok.</p>')+'</div></section>';
+ const blogMarkup=!bucheeBlogOnlyView?'':'<section class="buchee-blog-directory"><div class="buchee-blog-directory-head"><div class="buchee-blog-title-line"><div><h1>Son Yazılar</h1></div><button type="button" class="buchee-blog-write" data-action="pati-create-blog">+ Yazı yaz</button></div></div><div class="buchee-blog-directory-list">'+(blogOnlyPosts.length?blogOnlyPosts.map(p=>{const b=bucheeBlogParse(p.body),a=profile(p.author_id),likes=data.likes.filter(x=>x.post_id===p.id).length;return '<article class="buchee-blog-directory-card"><button type="button" class="buchee-blog-read-card" data-action="buchee-blog-read" data-id="'+esc(p.id)+'"><strong>'+esc(b.title)+'</strong><span class="buchee-blog-directory-excerpt">'+esc(cut(b.body,150))+'</span><span class="buchee-blog-read-more">Oku →</span></button><div class="buchee-blog-directory-author">'+avatar(a,'s')+' '+esc(a.display_name||a.handle||'Buchee üyesi')+'</div><div class="buchee-blog-actions buchee-unified-actions"><button type="button" data-action="like" data-id="'+esc(p.id)+'" aria-pressed="'+liked.has(p.id)+'">'+bucheeFeedIcons.heart+' '+likes+'</button><button type="button" data-action="comment" data-id="'+esc(p.id)+'" aria-label="Yorum yap">'+bucheeFeedIcons.comment+' '+(p.comment_count||0)+'</button></div></article>'}).join(''):'<p class="buchee-blog-directory-empty">Henüz blog yazısı yok.</p>')+'</div></section>';
  const nextHomeMarkup=selectedPostId
   ?bucheePostBackBar()+(data.posts.some(p=>p.id===selectedPostId&&!blocked.has(p.author_id))?postCard(data.posts.find(p=>p.id===selectedPostId)):empty('Paylaşım bulunamadı'))
   :bucheeBlogOnlyView?''+blogMarkup
@@ -3872,10 +3873,10 @@ function homePage(){
   !!main.querySelector?.(selectedPostId?'.buchee-post-backbar':'.buchee-home-feed-filters');
  if(!patiHomeDomUnchanged){
   const focused=document.activeElement?.matches('[data-action="home-feed-source"]')?document.activeElement.dataset.id:'';
-  const anchor=bucheeDemoEnabled&&!selectedPostId&&!bucheeBlogOnlyView&&main.dataset.bucheeHomeIdentity===identity?[...main.querySelectorAll('article[data-post-id],article[data-post]')].find(el=>el.getBoundingClientRect().bottom>80):null;
+  const anchor=!selectedPostId&&!bucheeBlogOnlyView&&main.dataset.bucheeHomeIdentity===identity?[...main.querySelectorAll('article[data-post-id],article[data-post]')].find(el=>el.getBoundingClientRect().bottom>80):null;
   const anchorId=anchor?.dataset.postId||anchor?.dataset.post,anchorTop=anchor?.getBoundingClientRect().top;
   main.innerHTML=nextHomeMarkup;
-  if(bucheeDemoEnabled&&!selectedPostId&&!bucheeBlogOnlyView){const images=main.querySelectorAll('.pati-feed-posts img');images.forEach((img,i)=>{if(i>=5){img.loading='lazy';img.decoding='async'}});if(anchorId){const next=[...main.querySelectorAll('article[data-post-id],article[data-post]')].find(el=>(el.dataset.postId||el.dataset.post)===anchorId);if(next&&Number.isFinite(anchorTop)){const delta=next.getBoundingClientRect().top-anchorTop;if(Math.abs(delta)>1)window.scrollBy(0,delta)}}}
+  if(!selectedPostId&&!bucheeBlogOnlyView){const images=main.querySelectorAll('.pati-feed-posts img');images.forEach((img,i)=>{if(i>=5){img.loading='lazy';img.decoding='async'}});if(anchorId){const next=[...main.querySelectorAll('article[data-post-id],article[data-post]')].find(el=>(el.dataset.postId||el.dataset.post)===anchorId);if(next&&Number.isFinite(anchorTop)){const delta=next.getBoundingClientRect().top-anchorTop;if(Math.abs(delta)>1)window.scrollBy(0,delta)}}}
   if(main.dataset)main.dataset.bucheeHomeIdentity=identity;
   main.__bucheeHomeMarkup=nextHomeMarkup;
   if(focused)main.querySelector('[data-action="home-feed-source"][aria-pressed="true"]')?.focus({preventScroll:true});
@@ -9650,7 +9651,7 @@ async function togglePostSave(id){
  pendingPostSaves.add(id);savesChangeEpoch++;
  const selector='[data-action="save"][data-id="'+id+'"]';
  const buttons=[...document.querySelectorAll(selector)];
- buttons.forEach(btn=>{btn.disabled=true;btn.setAttribute('aria-busy','true')});
+ buttons.forEach(btn=>{btn.disabled=true;btn.setAttribute('aria-busy','true');btn.classList.toggle('active',!wasSaved);btn.setAttribute('aria-pressed',String(!wasSaved));if(!wasSaved&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)btn.animate?.([{scale:1},{scale:1.14},{scale:1}],{duration:200})});
  try{
   const mutation=wasSaved?
    await sb.from('post_saves').delete().eq('post_id',id).eq('user_id',owner):
@@ -9680,6 +9681,7 @@ async function togglePostSave(id){
   if(view==='saved-posts')render();
  }catch(e){
   console.warn('Kaydetme sunucu onayı:',e);
+  if(me?.id===owner)document.querySelectorAll(selector).forEach(btn=>{btn.classList.toggle('active',wasSaved);btn.setAttribute('aria-pressed',String(wasSaved));btn.setAttribute('aria-label',wasSaved?'Kaydı kaldır':'Kaydet')});
   notify('Kaydetme işlemi tamamlanamadı: '+friendly(e),true);
   try{
    const checked=await sb.from('post_saves').select('user_id,post_id').eq('user_id',owner).eq('post_id',id).maybeSingle();
