@@ -274,7 +274,7 @@ window.BUCHEE_RELEASE="20261123-blog-content-v4";
 <script src="patiyiz-saved-priority-20261031.js?v=20261124-priority-color-v2" defer></script>
 <script src="patiyiz-private-media-20261031.js?v=20261105-media-cache-perf-v2" defer></script>
 <script src="buchee-twit-photo-crop-20261123.js?v=1" defer></script>
-<script src="buchee-demo-data.js?v=14-story-tools" defer></script>
+<script src="buchee-demo-data.js?v=20261206-share-counts" defer></script>
 <script src="buchee-demo-config.js?v=1" defer></script>
 <script src="buchee-story-tools.js?v=20261129-question-v7" defer></script>
 <script src="buchee-places-demo.js?v=20261129-places-v1" defer></script>
@@ -2098,4 +2098,15 @@ html body #story-overlay #story-viewers-sheet .buchee-viewer-search-wrap[hidden]
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 </script>
+<style id="buchee-visible-share-counts-20261206">
+html body #main-content .pati-feed-card .pati-actionbar.pati-social-actions>button:is([data-action="pati-repost"],[data-action="share-post"])>.pati-engagement-metric{
+ display:inline-block!important;visibility:visible!important;opacity:1!important;
+ position:static!important;flex:0 1 auto!important;min-width:0!important;width:auto!important;
+ font-size:12px!important;line-height:1.2!important;font-variant-numeric:tabular-nums;
+ color:inherit!important;white-space:nowrap!important;
+}
+html body #main-content .pati-feed-card .pati-actionbar.pati-social-actions>button:is([data-action="pati-repost"],[data-action="share-post"]){
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;
+}
+</style>
 </body></html>
