@@ -2020,4 +2020,31 @@ html[data-pati-view="reels"]{
 }
 }
 </style>
+<style id="buchee-desktop-story-activity-fit-20261206">
+/* The activity sheet lives inside the centered story player, not the viewport.
+   Avoid viewport-relative widths and padding inside that clipped container. */
+@media(min-width:741px){
+html body #story-overlay.pati-story-viewers-open .story-player{min-width:0!important;box-sizing:border-box!important}
+html body #story-overlay #story-viewers-sheet.story-viewers-sheet:not([hidden]){
+ position:absolute!important;inset:0!important;transform:none!important;translate:none!important;
+ width:100%!important;max-width:100%!important;min-width:0!important;
+ height:100%!important;max-height:100%!important;min-height:0!important;
+ margin:0!important;padding:0!important;box-sizing:border-box!important;
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;overflow:hidden!important;
+}
+html body #story-overlay #story-viewers-sheet:not([hidden])>:is(.pati-story-activity-top,.pati-story-activity-preview,.pati-story-activity-section,.pati-story-activity-list,.buchee-viewer-search-wrap){
+ width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;
+ margin-inline:0!important;padding-inline:18px!important;transform:none!important;
+}
+html body #story-overlay #story-viewers-sheet .pati-story-activity-top{flex:0 0 auto!important}
+html body #story-overlay #story-viewers-sheet .pati-story-activity-preview{flex:0 0 auto!important;height:clamp(150px,26vh,250px)!important;min-height:0!important}
+html body #story-overlay #story-viewers-sheet .pati-story-activity-section{display:flex!important;align-items:center!important;flex:0 0 auto!important}
+html body #story-overlay #story-viewers-sheet .pati-story-activity-section strong{min-width:0!important;flex:1 1 auto!important;white-space:normal!important}
+html body #story-overlay #story-viewers-sheet .pati-story-activity-list{flex:1 1 0!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important}
+html body #story-overlay #story-viewers-sheet .pati-story-activity-person{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+html body #story-overlay #story-viewers-sheet .story-view-user{min-width:0!important;flex:1 1 0!important;width:auto!important}
+html body #story-overlay #story-viewers-sheet .buchee-viewer-search-toggle{flex:0 0 34px!important;width:34px!important;height:34px!important;cursor:pointer}
+html body #story-overlay #story-viewers-sheet .buchee-viewer-search-wrap[hidden]{display:none!important}
+}
+</style>
 </body></html>
