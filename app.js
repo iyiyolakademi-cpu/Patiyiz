@@ -9815,6 +9815,40 @@ async function deleteOwnedMedia(record){
   const out=await sb.storage.from(m[1]).remove([key]);if(out.error)console.warn('Medya dosyası silinemedi:',out.error.message);
  }catch(err){console.warn('Medya temizleme:',err.message)}
 }
+function bucheeOfferPostUndo(post,message){
+ const host=$('#toasts'),owner=me?.id;
+ if(!host||!post?.id||post.author_id!==owner){notify(message);return}
+ const el=document.createElement('div');el.className='pati-toast buchee-publish-success buchee-undo-toast';
+ el.setAttribute('role','status');
+ const label=document.createElement('span');label.textContent=message||'Paylaşım yayınlandı.';
+ const button=document.createElement('button');button.type='button';button.className='buchee-undo-action';button.textContent='Geri al';
+ const bar=document.createElement('span');bar.className='buchee-undo-time';bar.setAttribute('aria-hidden','true');
+ el.append(label,button,bar);host.append(el);patiPlayPublishChime();
+ const expires=Date.now()+8000;
+ let timer=setTimeout(()=>el.remove(),8000);
+ button.addEventListener('click',async event=>{
+  event.preventDefault();event.stopPropagation();
+  if(button.disabled||Date.now()>expires||me?.id!==owner)return;
+  clearTimeout(timer);button.disabled=true;button.textContent='Geri alınıyor…';bar.remove();
+  try{
+   const r=await sb.from('posts').delete().eq('id',post.id).eq('author_id',owner).select('id');
+   if(r.error)throw r.error;
+   if(!r.data?.length)throw Error('Gönderi geri alınamadı.');
+   if(me?.id!==owner){el.remove();return}
+   data.posts=data.posts.filter(p=>p.id!==post.id);
+   data.reposts=data.reposts.filter(p=>p.post_id!==post.id);
+   data.pins=data.pins.filter(p=>p.post_id!==post.id);
+   for(const state of [patiExploreMedia,patiFollowingState,patiReelsFeed,bucheeFavoriteFeed])if(Array.isArray(state?.rows))state.rows=state.rows.filter(p=>p.id!==post.id);
+   profileCountCache.delete(owner);patiEngagementCounts.delete(post.id);
+   if(selectedPostId===post.id){selectedPostId='';patiDetailState=null}
+   el.remove();render();notify('Gönderi geri alındı.');
+   try{await deleteOwnedMedia(post)}catch(e){console.warn('Geri alınan gönderi medya temizliği:',e)}
+   try{await refresh()}catch(e){console.warn('Geri alma sonrası yenileme:',e)}
+  }catch(error){
+   el.remove();notify('Gönderi geri alınamadı: '+friendly(error),true);
+  }
+ });
+}
 async function remove(table,id){
  if(table==='posts'){
   const old=patiFindSocialPost(id);
@@ -10838,7 +10872,7 @@ case 'pati-filter-form':{
  data.profiles=data.profiles.map(p=>p.id===me.id?r.data:p);
  closeModal(true);render();notify('Yorum filtreleri güncellendi.');break;
 }
-case 'post-form':{if(form.dataset.mode==='story'){const result=await createStoryPublication(form,f,str);data.stories=[result,...data.stories.filter(x=>x.id!==result.id)];closeModal(true);render();notify('Hikâyen 24 saat boyunca görüntülenecek.')}else if(form.dataset.edit){const body=form.dataset.mode==='blog'?BUCHEE_BLOG_MARK+str('blog_title')+'\n'+str('body'):str('body').trim();if(form.dataset.mode==='blog'&&(str('blog_title').length<5||str('blog_title').length>140||str('body').length<30||str('body').length>12000))throw Error('Blog başlığı 5–140, yazısı 30–12000 karakter arasında olmalı.');await save('posts',{body},form.dataset.edit)}else{const selectedCollab=window.PatiyizCollabPicker?.selectedId(form,false)||'';const result=await createPostPublication(form,f,str);bc10Clear(form.dataset.mode||'post');profileCountCache.delete(me.id);const inviteMessage=await patiCollabPublicationMessage(result.id,str('collab_handle'),selectedCollab);closeModal(true);try{await refresh()}catch(error){console.warn('Paylaşım kaydedildi, akış yenilemesi başarısız:',error.message)}window.BucheeShareHearts?.celebrate();notify(inviteMessage,inviteMessage.includes('gönderilemedi'));void patiCollabRefresh();try{localStorage.removeItem(patiDraftKey())}catch{}}break}case 'question-form':{const title=str('title'),body=str('body');if(title.length<5||title.length>150)throw Error('Soru başlığı 5–150 karakter arasında olmalı.');if(body.length<5||body.length>2000)throw Error('Soru açıklaması 5–2000 karakter arasında olmalı.');const author=me.id,cat=str('category');
+case 'post-form':{if(form.dataset.mode==='story'){const result=await createStoryPublication(form,f,str);data.stories=[result,...data.stories.filter(x=>x.id!==result.id)];closeModal(true);render();notify('Hikâyen 24 saat boyunca görüntülenecek.')}else if(form.dataset.edit){const body=form.dataset.mode==='blog'?BUCHEE_BLOG_MARK+str('blog_title')+'\n'+str('body'):str('body').trim();if(form.dataset.mode==='blog'&&(str('blog_title').length<5||str('blog_title').length>140||str('body').length<30||str('body').length>12000))throw Error('Blog başlığı 5–140, yazısı 30–12000 karakter arasında olmalı.');await save('posts',{body},form.dataset.edit)}else{const selectedCollab=window.PatiyizCollabPicker?.selectedId(form,false)||'';const result=await createPostPublication(form,f,str);bc10Clear(form.dataset.mode||'post');profileCountCache.delete(me.id);const inviteMessage=await patiCollabPublicationMessage(result.id,str('collab_handle'),selectedCollab);closeModal(true);try{await refresh()}catch(error){console.warn('Paylaşım kaydedildi, akış yenilemesi başarısız:',error.message)}window.BucheeShareHearts?.celebrate();bucheeOfferPostUndo(result,inviteMessage);void patiCollabRefresh();try{localStorage.removeItem(patiDraftKey())}catch{}}break}case 'question-form':{const title=str('title'),body=str('body');if(title.length<5||title.length>150)throw Error('Soru başlığı 5–150 karakter arasında olmalı.');if(body.length<5||body.length>2000)throw Error('Soru açıklaması 5–2000 karakter arasında olmalı.');const author=me.id,cat=str('category');
  const result=await sb.from('questions').insert({author_id:author,title,category:cat,body}).select('*').single();
  if(result.error)throw result.error;
  if(me?.id!==author)return;
