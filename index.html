@@ -274,11 +274,11 @@ window.BUCHEE_RELEASE="20261123-blog-content-v4";
 <script src="patiyiz-saved-priority-20261031.js?v=20261124-priority-color-v2" defer></script>
 <script src="patiyiz-private-media-20261031.js?v=20261105-media-cache-perf-v2" defer></script>
 <script src="buchee-twit-photo-crop-20261123.js?v=1" defer></script>
-<script src="buchee-demo-data.js?v=20261206-share-counts" defer></script>
+<script src="buchee-demo-data.js?v=20261206-verified-ui-v2" defer></script>
 <script src="buchee-demo-config.js?v=1" defer></script>
 <script src="buchee-story-tools.js?v=20261129-question-v7" defer></script>
 <script src="buchee-places-demo.js?v=20261129-places-v1" defer></script>
-<script src="app.js?v=20261206-micro-interactions-v1" defer></script>
+<script src="app.js?v=20261206-verified-ui-v2" defer></script>
 <script src="patiyiz-header-feed-menu-20261031.js?v=20261124-desktop-only-v8"></script>
 <script src="patiyiz-dm-emoji-picker-20261101.js?v=1" defer></script>
 <style id="pati-critical-mobile-feed-20261101">
@@ -2048,52 +2048,41 @@ html body #story-overlay #story-viewers-sheet .buchee-viewer-search-wrap[hidden]
 }
 </style>
 <style id="buchee-mobile-scroll-dock-20261206">
-@media(max-width:740px) and (pointer:coarse){
- html[data-buchee-scroll-dock] #app-root>#mobile-nav.mobile-bottom{transition:translate .24s cubic-bezier(.22,.61,.36,1),opacity .18s ease!important;will-change:translate,opacity}
- html[data-buchee-scroll-dock="hidden"] #app-root>#mobile-nav.mobile-bottom{translate:0 calc(100% + 32px)!important;opacity:0!important;pointer-events:none!important}
+@media(max-width:800px) and (hover:none){
+ html body[data-buchee-dock-ready] #app-root>#mobile-nav.mobile-bottom{
+ transition:translate 360ms cubic-bezier(.22,.8,.25,1),opacity 270ms ease,scale 360ms cubic-bezier(.22,.8,.25,1)!important;
+ transform-origin:center bottom!important;will-change:translate,opacity,scale;
+ }
+ html body[data-buchee-dock-ready="hidden"] #app-root>#mobile-nav.mobile-bottom{
+ translate:0 calc(100% + 36px)!important;scale:.94!important;opacity:0!important;pointer-events:none!important;
+ }
 }
-@media(prefers-reduced-motion:reduce){html[data-buchee-scroll-dock] #app-root>#mobile-nav.mobile-bottom{transition:none!important}}
+@media(prefers-reduced-motion:reduce){html body[data-buchee-dock-ready] #app-root>#mobile-nav.mobile-bottom{transition:none!important}}
 </style>
 <script id="buchee-mobile-scroll-dock-script-20261206">
 (()=>{
- const root=document.documentElement, mq=matchMedia('(max-width:740px) and (pointer:coarse)');
+ const root=document.documentElement,mq=matchMedia('(max-width:800px) and (hover:none)');
  const views=new Set(['home','explore','profile']);
- let last=0,delta=0,view='',frame=0,source=null,restoreUntil=0,touching=false;
+ let last=0,acc=0,source=null,view='',frame=0,gesture=null,ignoreUntil=0;
  const nav=()=>document.getElementById('mobile-nav');
  const active=()=>mq.matches&&views.has(root.dataset.patiView)&&!!nav();
- const position=el=>el===document.scrollingElement?Math.max(0,window.scrollY||el.scrollTop||0):Math.max(0,el?.scrollTop||0);
+ const top=el=>Math.max(0,el===document.scrollingElement?window.scrollY||el.scrollTop:el?.scrollTop||0);
  function show(hidden=false){
-  if(active())root.dataset.bucheeScrollDock=hidden?'hidden':'shown';else delete root.dataset.bucheeScrollDock;
-  const n=nav();if(n){if(hidden&&active()){if(n.contains(document.activeElement))document.activeElement.blur();n.inert=true;n.setAttribute('data-buchee-scroll-inert','')}else if(n.hasAttribute('data-buchee-scroll-inert')){n.inert=false;n.removeAttribute('data-buchee-scroll-inert')}}
+ const n=nav(),enabled=active();
+ if(enabled)document.body.dataset.bucheeDockReady=hidden?'hidden':'shown';else delete document.body.dataset.bucheeDockReady;
+ if(n){if(hidden&&enabled){n.inert=true;n.dataset.bucheeScrollInert='1'}else if(n.dataset.bucheeScrollInert){n.inert=false;delete n.dataset.bucheeScrollInert}}
  }
- function reset(){view=root.dataset.patiView;source=document.scrollingElement;last=position(source);delta=0;restoreUntil=performance.now()+350;show()}
- function process(){
-  frame=0;if(!active()){show();return}
-  const now=position(source),d=now-last;last=now;
-  if(performance.now()<restoreUntil&&!touching)return;
-  if(now<=8){delta=0;show();return}
-  if(!d)return;
-  if(Math.sign(d)!==Math.sign(delta))delta=0;
-  delta+=d;
-  if(delta>=28&&now>65){show(true);delta=0}
-  else if(delta<=-12){show();delta=0}
- }
- function onScroll(e){
-  if(!active())return;
-  const el=e.target===document||e.target===window?document.scrollingElement:e.target;
-  if(!el||!(el===document.scrollingElement||el.id==='main-content'||el.id==='app-root'))return;
-  if(source!==el){source=el;last=position(el);delta=0;return}
-  if(!frame)frame=requestAnimationFrame(process);
- }
+ function reset(){view=root.dataset.patiView;source=document.scrollingElement;last=top(source);acc=0;gesture=null;ignoreUntil=performance.now()+300;show()}
+ function direction(d,y){if(!d)return;if(Math.sign(d)!==Math.sign(acc))acc=0;acc+=d;if(y<=8){show();acc=0}else if(acc>30&&y>48){show(true);acc=0}else if(acc< -10){show();acc=0}}
+ function process(){frame=0;if(!active())return;const y=top(source),d=y-last;last=y;if(performance.now()>=ignoreUntil||gesture)direction(d,y)}
+ function scroll(e){if(!active())return;const el=e.target===document||e.target===window?document.scrollingElement:e.target;if(!el||!(el===document.scrollingElement||el.closest?.('#main-content')&&!el.closest('dialog,.modal,.story-viewers-sheet,.stories-strip')))return;if(source!==el){source=el;last=top(el);acc=0}if(!frame)frame=requestAnimationFrame(process)}
  function start(){
-  reset();
-  document.addEventListener('scroll',onScroll,{capture:true,passive:true});
-  window.addEventListener('touchstart',()=>{touching=true},{passive:true});
-  window.addEventListener('touchend',()=>{touching=false},{passive:true});
-  window.addEventListener('touchcancel',()=>{touching=false},{passive:true});
-  mq.addEventListener('change',reset);
-  new MutationObserver(()=>{if(view!==root.dataset.patiView)reset()}).observe(root,{attributes:true,attributeFilter:['data-pati-view']});
-  document.addEventListener('focusin',e=>{if(e.target.matches('input,textarea,[contenteditable=true]')){delta=0;show()}});
+ reset();document.addEventListener('scroll',scroll,{capture:true,passive:true});
+ document.addEventListener('touchstart',e=>{if(!active()||e.touches.length!==1||!e.target.closest('#main-content')||e.target.closest('dialog,.modal,input,textarea,#story-overlay,.stories-strip'))return;let el=e.target;while(el&&el!==document.body){if(el.scrollHeight>el.clientHeight+10&&/auto|scroll/.test(getComputedStyle(el).overflowY))break;el=el.parentElement}source=el&&el!==document.body?el:document.scrollingElement;last=top(source);gesture={x:e.touches[0].clientX,y:e.touches[0].clientY};acc=0},{passive:true});
+ document.addEventListener('touchmove',e=>{if(!gesture||e.touches.length!==1)return;const t=e.touches[0],dy=t.clientY-gesture.y,dx=t.clientX-gesture.x;if(Math.abs(dy)>Math.abs(dx)*1.4&&dy>20){show();acc=0}},{passive:true});
+ for(const type of ['touchend','touchcancel'])document.addEventListener(type,()=>{gesture=null},{passive:true});
+ mq.addEventListener('change',reset);new MutationObserver(()=>{if(view!==root.dataset.patiView)reset()}).observe(root,{attributes:true,attributeFilter:['data-pati-view']});
+ document.addEventListener('focusin',e=>{if(e.target.matches('input,textarea,[contenteditable=true]'))show()});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
