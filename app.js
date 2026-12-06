@@ -133,7 +133,7 @@ const bucheeTurkishError=value=>{
  if(/[A-Za-z]{3}/.test(raw)&&!/[ğüşöçıİĞÜŞÖÇ]/.test(raw)&&(/^(the |an |failed |error|unable |could |not |permission |access |invalid |unknown |operation |something |your |this |request )/i.test(raw)||/\b(is not|was not|denied|not supported|not allowed|exception|error code|error occurred)\b/i.test(raw)))return 'İşlem tamamlanamadı. Lütfen tekrar dene.';
  return raw;
 };
-const notify=(msg,bad=false)=>{const host=$('#toasts');if(!host)return;const el=document.createElement('div');el.className='pati-toast'+(bad?' error':'');el.textContent=bucheeTurkishError(msg);host.append(el);if(!bad&&/^Paylaşım yayınlandı\b/i.test(String(msg)))patiPlayPublishChime();setTimeout(()=>el.remove(),4000)};
+const notify=(msg,bad=false)=>{const host=$('#toasts');if(!host)return;const el=document.createElement('div');el.className='pati-toast'+(bad?' error':'');el.textContent=bucheeTurkishError(msg);host.append(el);if(!bad&&/^Paylaşım yayınlandı(?:[.\s]|$)/i.test(String(msg))){patiPlayPublishChime();el.classList.add('buchee-publish-success');const check=document.createElement('span');check.className='buchee-publish-check';check.textContent='✓';check.setAttribute('aria-hidden','true');el.prepend(check);}setTimeout(()=>el.remove(),4000)};
 const friendly=e=>{const m=String(e?.message||e||'İşlem başarısız.');if(/request is not allowed by the user agent|platform in the current context|user denied permission|notallowederror|permissiondeniederror/i.test(m))return 'Mikrofon erişimine izin verilmedi. Sesli mesaj için tarayıcı ayarlarından mikrofon iznini aç.';if(/exceed_cached_egress_quota|exceed_egr(?:ess)?_quota|Service for this project is restricted|remove spend caps to restore service/i.test(m))return 'Buchee sunucusunda geçici bir kullanım limiti oluştu. Giriş şu anda yapılamıyor; sorun hesabınızda veya şifrenizde değil. Lütfen daha sonra tekrar deneyin.';if(/Failed to fetch|NetworkError|network request failed|fetch failed/i.test(m))return 'Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.';if(/JWT expired|Invalid JWT|session expired/i.test(m))return 'Oturumun süresi doldu. Yeniden giriş yapmalısın.';if(/permission denied|row-level security policy/i.test(m))return 'Bu işlem için yetkin yok veya ilgili kayıt artık kullanılamıyor.';if(/email rate limit exceeded|over_email_send_rate_limit/i.test(m))return 'Supabase e-posta gönderim sınırına ulaşıldı. Bir süre sonra yeniden dene; sorun devam ederse Buchee destek ekibine bildir.';if(/too many requests|over_request_rate_limit/i.test(m))return 'Çok fazla istek gönderildi. Bir süre bekleyip yeniden dene.';if(/Invalid login credentials/i.test(m))return 'E-posta veya şifre hatalı. Henüz şifre belirlemediysen Şifremi unuttum seçeneğiyle şifre oluştur.';if(/Email not confirmed/i.test(m))return 'E-posta adresinizi gelen kutunuzdan doğrulayın.';if(/User already registered/i.test(m))return 'Bu e-posta zaten kayıtlı.';if(/Password should/i.test(m))return 'Şifre belirlenen güvenlik kurallarına uygun olmalı.';if(/questions_title_check/i.test(m))return 'Soru başlığı en az 5, en fazla 150 karakter olmalı.';if(/questions_body_check/i.test(m))return 'Soru açıklaması en az 5, en fazla 2000 karakter olmalı.';if(/profiles_handle_key|profiles_handle_unique|duplicate key value.*handle/i.test(m))return 'Bu kullanıcı adı zaten kullanılıyor. Lütfen farklı bir kullanıcı adı seç.';if(/duplicate key value|23505/i.test(m))return 'Bu bilgi başka bir hesapta kayıtlı. Lütfen farklı bir değer gir.';return bucheeTurkishError(m)};
 function bucheeProfileInlineError(message){
  const form=document.getElementById('profile-form');
@@ -2510,6 +2510,10 @@ async function toggleStoryLike(id){
   const stored=!!verified.data;
   if(stored===previous)throw Error('Hikâye beğenisi sunucuda doğrulanamadı.');
   btn.classList.toggle('active',stored);btn.textContent=stored?'♥':'♡';
+  if(stored&&btn.isConnected&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   btn.animate([{scale:'1'},{scale:'1.4'},{scale:'1'}],{duration:360,easing:'ease-out'});
+   const player=btn.closest('.story-player');if(player){const heart=document.createElement('span');heart.className='buchee-micro-heart';heart.textContent='♥';heart.setAttribute('aria-hidden','true');player.append(heart);setTimeout(()=>heart.remove(),750)}
+  }
  }catch(e){notify('Hikâye beğenisi kaydedilemedi: '+friendly(e),true);await syncStoryLike(id)}
  finally{btn.disabled=false}
 }
@@ -10709,10 +10713,31 @@ document.addEventListener('touchend',event=>{
  if(next==='profile')profileId='';
  patiSwipeNavDirection=direction;navigate(next);
 },{passive:true});
-let storyTouchY=null,storyTouchX=null;
-document.addEventListener('touchstart',e=>{if(!e.target.closest('#story-overlay'))return;storyTouchY=e.touches[0]?.clientY;storyTouchX=e.touches[0]?.clientX},{passive:true});
-document.addEventListener('touchend',e=>{if(storyTouchY===null)return;const target=e.target;const point=e.changedTouches[0];const diff=point?.clientY-storyTouchY,side=point?.clientX-storyTouchX;storyTouchY=null;storyTouchX=null;if(!target.closest('#story-overlay')||target.closest('.story-viewers-sheet'))return;if(Math.abs(diff)>65&&Math.abs(diff)>Math.abs(side)*1.25){if(diff<0){if(storyItems[storyIndex]?.author_id===me.id)showStoryViewers();}else if(storyItems[storyIndex]?.author_id!==me.id)closeStory();return}
- if(Math.abs(side)>70&&Math.abs(side)>Math.abs(diff)*1.5&&!target.closest('button,input,textarea,[contenteditable],.story-viewers-sheet,.story-actions'))stepStory(side<0?1:-1)},{passive:true});
+let storyTouchY=null,storyTouchX=null,bucheeStorySwipePlayer=null,bucheeStorySuppressClick=0;
+document.addEventListener('touchstart',e=>{
+ const player=e.target.closest('#story-overlay .story-player');
+ if(!player||e.touches.length!==1||e.target.closest('.story-viewers-sheet,input,textarea,select,a,[contenteditable],.story-actions,button:not(.story-hit)')){storyTouchY=null;return}
+ storyTouchY=e.touches[0].clientY;storyTouchX=e.touches[0].clientX;bucheeStorySwipePlayer=player;
+},{passive:true});
+document.addEventListener('touchcancel',()=>{storyTouchY=null;bucheeStorySwipePlayer=null},{passive:true});
+document.addEventListener('touchend',e=>{
+ if(storyTouchY===null)return;
+ const point=e.changedTouches[0],dy=point.clientY-storyTouchY,dx=point.clientX-storyTouchX,player=bucheeStorySwipePlayer;
+ storyTouchY=null;storyTouchX=null;bucheeStorySwipePlayer=null;
+ if(!player?.isConnected||document.getElementById('story-viewers-sheet')?.hidden===false)return;
+ if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.4){
+  bucheeStorySuppressClick=Date.now()+450;
+  const direction=dx<0?1:-1,author=storyItems[storyIndex]?.author_id;
+  let next=storyIndex+direction;
+  while(next>=0&&next<storyItems.length&&storyItems[next].author_id===author)next+=direction;
+  if(direction<0&&next>=0){const previous=storyItems[next].author_id;while(next>0&&storyItems[next-1].author_id===previous)next--}
+  if(next>=0&&next<storyItems.length){clearTimeout(storyTimer);storyIndex=next;showStoryFrame();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.querySelector('#story-overlay .story-player')?.animate([{opacity:.55},{opacity:1}],{duration:180})}
+  else if(direction>0)closeStory();
+  return;
+ }
+ if(Math.abs(dy)>65&&Math.abs(dy)>Math.abs(dx)*1.25){if(dy<0){if(storyItems[storyIndex]?.author_id===me.id)showStoryViewers()}else if(storyItems[storyIndex]?.author_id!==me.id)closeStory()}
+},{passive:true});
+document.addEventListener('click',e=>{if(Date.now()<bucheeStorySuppressClick&&e.target.closest('#story-overlay .story-hit')){e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener('keydown',e=>{
  if(!e.target?.matches?.('[data-action="post-likers"][role="button"]')||!['Enter',' '].includes(e.key))return;
  e.preventDefault();e.target.click();
@@ -11196,4 +11221,51 @@ document.addEventListener('change',event=>{
 document.addEventListener('click',event=>{const menu=document.querySelector('#main-content .pati-profile-more-wrap[open]');if(menu&&!menu.contains(event.target))menu.open=false;});
 document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;const menu=document.querySelector('#main-content .pati-profile-more-wrap[open]');if(menu){menu.open=false;menu.querySelector('summary')?.focus();}});
  boot();
+})();
+
+/* Buchee micro interactions: mobile profile preview, verified publish and story like feedback. */
+(()=>{
+ const css=document.createElement('style');
+ css.textContent=`
+ .buchee-micro-heart{position:absolute;left:50%;top:50%;z-index:30;pointer-events:none;color:#ff2852;font-size:76px;line-height:1;text-shadow:0 3px 20px #0005;animation:bucheeMicroHeart .72s ease-out both}
+ @keyframes bucheeMicroHeart{0%{transform:translate(-50%,-50%) scale(.25);opacity:0}35%{transform:translate(-50%,-50%) scale(1.15);opacity:1}70%{opacity:1}100%{transform:translate(-50%,-65%) scale(.9);opacity:0}}
+ .buchee-publish-success{display:flex!important;align-items:center;gap:10px;animation:bucheeMicroPublish .32s cubic-bezier(.2,.8,.2,1) both}
+ .buchee-publish-check{display:grid;place-items:center;flex:0 0 28px;height:28px;border-radius:50%;background:#fff;color:#111;font-weight:800;animation:bucheeMicroCheck .38s ease-out both}
+ @keyframes bucheeMicroPublish{from{opacity:0;translate:0 16px}to{opacity:1;translate:0 0}}
+ @keyframes bucheeMicroCheck{0%{scale:.4}65%{scale:1.15}100%{scale:1}}
+ .buchee-profile-peek{position:fixed;inset:0;margin:auto;width:min(340px,calc(100% - 36px));max-width:none;box-sizing:border-box;border:1px solid #ddd;border-radius:22px;padding:24px;color:#111;background:#fff;text-align:center;box-shadow:0 18px 70px #0004}
+ .buchee-profile-peek::backdrop{background:#0006;backdrop-filter:blur(3px)}
+ .buchee-profile-peek .avatar{width:74px!important;height:74px!important;margin:0 auto 12px;display:grid;overflow:hidden;border-radius:50%}
+ .buchee-profile-peek .avatar img{width:100%;height:100%;object-fit:cover}
+ .buchee-profile-peek h3{margin:0 0 4px;font-size:19px;color:#111}
+ .buchee-profile-peek p{margin:12px 0;overflow-wrap:anywhere;color:#555;font-size:14px;white-space:pre-wrap}
+ .buchee-profile-peek small{color:#777}
+ .buchee-profile-peek-open{width:100%;border:0;background:#111;color:white;border-radius:12px;padding:13px;font:inherit;font-weight:700;margin-top:12px}
+ .buchee-profile-peek-close{position:absolute;right:10px;top:10px;background:transparent;border:0;font-size:24px;color:#111;width:36px;height:36px}
+ @media(prefers-reduced-motion:reduce){.buchee-micro-heart,.buchee-publish-success,.buchee-publish-check{animation:none!important}}
+ `;
+ document.head.append(css);
+ let pending=null,suppressUntil=0,suppressTarget=null;
+ const cancel=()=>{if(pending)clearTimeout(pending.timer);pending=null};
+ function peek(id){
+  if(blocked.has(id)||document.querySelector('.buchee-profile-peek'))return;
+  const p=profile(id),d=document.createElement('dialog');
+  d.className='buchee-profile-peek';d.setAttribute('aria-label','Profil önizlemesi');
+  d.innerHTML='<button type="button" class="buchee-profile-peek-close" aria-label="Kapat">×</button>'+avatar(p,'l')+'<h3>'+esc(p.display_name||'Buchee üyesi')+'</h3><small>@'+esc(p.handle||'üye')+'</small>'+(p.bio?'<p>'+esc(p.bio)+'</p>':'')+'<button type="button" class="buchee-profile-peek-open" data-action="view-user" data-id="'+esc(id)+'">Profili gör</button>';
+  document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});
+  d.querySelector('.buchee-profile-peek-close').onclick=()=>d.close();
+  d.querySelector('.buchee-profile-peek-open').addEventListener('click',()=>d.close());
+  d.addEventListener('click',e=>{if(e.target===d){const b=d.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)d.close()}});
+  d.showModal();
+ }
+ document.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='touch'||!e.isPrimary||e.target.closest('#story-overlay,dialog'))return;
+  const av=e.target.closest('.avatar'),target=av?.closest('[data-action="view-user"][data-id]');
+  if(!target)return;
+  cancel();pending={x:e.clientX,y:e.clientY,target,timer:setTimeout(()=>{if(!target.isConnected)return;pending=null;suppressTarget=target;suppressUntil=Date.now()+900;peek(target.dataset.id)},500)};
+ },{passive:true});
+ document.addEventListener('pointermove',e=>{if(pending&&Math.hypot(e.clientX-pending.x,e.clientY-pending.y)>10)cancel()},{passive:true});
+ for(const type of ['pointerup','pointercancel','scroll'])document.addEventListener(type,cancel,{capture:true,passive:true});
+ document.addEventListener('contextmenu',e=>{if(pending||Date.now()<suppressUntil&&suppressTarget?.contains(e.target))e.preventDefault()});
+ document.addEventListener('click',e=>{if(Date.now()<suppressUntil&&suppressTarget?.contains(e.target)){e.preventDefault();e.stopImmediatePropagation()}},true);
 })();
