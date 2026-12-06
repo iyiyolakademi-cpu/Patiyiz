@@ -2057,13 +2057,18 @@ async function showStoryViewers(options={}){
    }
   }
   patiStoryPreviewRender(x.id);
+  const priorSearch=silent?sheet.querySelector('.buchee-viewer-search-input'):null;
+  const searchOpen=!!priorSearch&&!priorSearch.parentElement.hidden;
+  const searchValue=priorSearch?.value||'';
+  const searchFocused=priorSearch===document.activeElement;
+  const searchStart=priorSearch?.selectionStart,searchEnd=priorSearch?.selectionEnd;
   const oldScroll=silent?sheet.querySelector('.pati-story-activity-list')?.scrollTop||0:0;
   const focusId=silent&&sheet.contains(document.activeElement)?document.activeElement?.getAttribute('data-id'):null;
   const focusAction=silent&&focusId?document.activeElement?.getAttribute('data-action'):null;
   const rows=viewers.map(v=>{
    const p=profile(v.viewer_id),isLiked=liked.has(v.viewer_id),name=displayName(p),reaction=reactions.get(v.viewer_id);
    const lastSeen=patiStoryLastViewedLabel(v.last_viewed_at);
-   return '<div class="pati-story-activity-person">'+
+   return '<div class="pati-story-activity-person" data-viewer-search="'+esc((p.display_name||'')+' @'+(p.handle||'buchee'))+'">'+
     '<button type="button" class="story-view-user" data-action="story-viewer-profile" data-id="'+esc(v.viewer_id)+'" aria-label="'+esc(p.display_name||'Buchee Social üyesi')+' profilini aç">'+
     '<span class="pati-story-activity-avatar">'+avatar(p,'s')+(isLiked?'<span class="pati-story-view-like" title="Hikâyeni beğendi" aria-label="Beğendi">♥</span>':'')+'</span>'+
     '<span class="pati-story-view-person"><strong>'+name+(reaction?' <span aria-label="Tepki '+esc(reaction)+'">'+esc(reaction)+'</span>':'')+'</strong><small>@'+esc(p.handle||'buchee')+'</small><small class="pati-story-view-last">Son görülme: <time datetime="'+esc(v.last_viewed_at||'')+'">'+esc(lastSeen)+'</time></small></span></button>'+
@@ -2073,8 +2078,47 @@ async function showStoryViewers(options={}){
   const preview=x.video_url?'<video class="pati-story-activity-video-frame" src="'+esc(x.video_url)+'#t=0.2" muted autoplay playsinline webkit-playsinline preload="metadata"'+(x.image_url?' poster="'+esc(x.image_url)+'"':'')+' aria-label="Video hikâyesinden kare"></video>':x.image_url?'<img src="'+esc(x.image_url)+'" alt="Hikâye önizlemesi">':'<span aria-hidden="true">💜</span>';
   sheet.innerHTML='<div class="pati-story-activity-top"><button type="button" data-action="story-viewers-close" aria-label="Hikâyeye dön">←</button><strong>Hikâye hareketleri</strong><span></span></div>'+
    '<div class="pati-story-activity-preview"><div class="pati-story-activity-cover">'+preview+'</div><div class="pati-story-activity-hero-meta"><span>'+ico('users')+' '+viewers.length+' görüntüleme</span><span class="pati-story-activity-heart">♥ '+liked.size+' beğeni</span></div></div>'+
-   '<div class="pati-story-activity-section"><strong>Bu hikâyeyi görüntüleyen kişiler</strong><span>'+viewers.length+'</span></div>'+
+   '<div class="pati-story-activity-section"><strong>Bu hikâyeyi görüntüleyen kişiler</strong><span>'+viewers.length+'</span><button type="button" class="buchee-viewer-search-toggle" aria-label="Görüntüleyenlerde ara" aria-expanded="false" style="background:transparent;color:inherit;border:0;padding:6px;display:grid;place-items:center;flex-shrink:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button></div>'+
+   '<div class="buchee-viewer-search-wrap" hidden style="padding:6px 16px 10px"><input class="buchee-viewer-search-input" type="search" placeholder="İsim veya kullanıcı adı ara" aria-label="Görüntüleyenlerde ara" autocomplete="off" style="box-sizing:border-box;width:100%;padding:10px 12px;border:1px solid #8886;border-radius:10px;background:transparent;color:inherit;font:inherit;font-size:16px"></div>'+
    '<div class="pati-story-activity-list">'+(rows||'<p class="pati-story-activity-empty">Henüz görüntüleyen yok.</p>')+'</div>';
+  const searchToggle=sheet.querySelector('.buchee-viewer-search-toggle');
+  const searchInput=sheet.querySelector('.buchee-viewer-search-input');
+  const searchWrap=searchInput.parentElement;
+  const searchList=sheet.querySelector('.pati-story-activity-list');
+  const noMatch=document.createElement('p');
+  noMatch.className='pati-story-activity-empty';
+  noMatch.setAttribute('role','status');
+  noMatch.textContent='Aramana uygun görüntüleyen bulunamadı.';
+  noMatch.hidden=true;
+  searchList.append(noMatch);
+  const normalizeSearch=value=>String(value||'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/@/g,'').trim();
+  const filterViewers=()=>{
+   const query=normalizeSearch(searchInput.value);
+   let matches=0;
+   searchList.querySelectorAll('[data-viewer-search]').forEach(row=>{
+    const show=normalizeSearch(row.dataset.viewerSearch).includes(query);
+    row.hidden=!show;
+    row.style.display=show?'':'none';
+    if(show)matches++;
+   });
+   noMatch.hidden=!query||matches>0||!viewers.length;
+   noMatch.style.display=noMatch.hidden?'none':'';
+  };
+  const setSearchOpen=open=>{
+   searchWrap.hidden=!open;
+   searchWrap.style.display=open?'':'none';
+   searchToggle.setAttribute('aria-expanded',String(open));
+  };
+  setSearchOpen(searchOpen);
+  searchInput.value=searchValue;
+  filterViewers();
+  searchToggle.addEventListener('click',()=>{
+   const open=searchWrap.hidden;
+   setSearchOpen(open);
+   if(open)searchInput.focus();else{searchInput.value='';filterViewers();}
+  });
+  searchInput.addEventListener('input',filterViewers);
+  if(searchOpen&&searchFocused){searchInput.focus({preventScroll:true});try{searchInput.setSelectionRange(searchStart,searchEnd)}catch(_){}}
   const activityFrame=sheet.querySelector('.pati-story-activity-video-frame');
   if(activityFrame){
    const settle=()=>{try{activityFrame.pause()}catch(_){}};
