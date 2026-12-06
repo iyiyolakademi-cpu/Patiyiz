@@ -2109,4 +2109,27 @@ html body #main-content .pati-feed-card .pati-actionbar.pati-social-actions>butt
  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;
 }
 </style>
+<style id="buchee-story-heart-avatar-final-20261206">
+/* Keep story status rings and badges on their outer containers; crop only the photo. */
+html body #story-overlay .story-player button.pati-story-like{color:#fff!important; background:#0007!important; border:1px solid #ffffff70!important; font-size:30px!important;line-height:1!important;box-shadow:none!important}
+html body #story-overlay .story-player button.pati-story-like.active{color:#ff3040!important;-webkit-text-fill-color:#ff3040!important;background:#0007!important;border-color:#ffffff70!important}
+html body :is(#app-root,#story-overlay,#modal-root,.buchee-profile-peek) .avatar{
+ position:relative!important;box-sizing:border-box!important;aspect-ratio:1/1!important;
+ border-radius:50%!important;overflow:hidden!important;clip-path:circle(50%)!important;
+ padding:0!important;border:0!important;box-shadow:none!important;
+ flex-shrink:0!important;line-height:1!important;
+}
+html body :is(#app-root,#story-overlay,#modal-root,.buchee-profile-peek) .avatar>img,
+html body :is(#app-root,#story-overlay,#modal-root,.buchee-profile-peek) .avatar>.buchee-avatar-silhouette{
+ position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;
+ max-width:100%!important;max-height:100%!important;object-fit:cover!important;object-position:center!important;
+ border-radius:50%!important;margin:0!important;padding:0!important;border:0!important;transform:none!important;box-shadow:none!important;
+}
+html body :is(#app-root,#story-overlay,#modal-root) .avatar::before,
+html body :is(#app-root,#story-overlay,#modal-root) .avatar::after{content:none!important;display:none!important}
+html body #main-content .stories-strip :is(.story-avatar,.story-own-photo){aspect-ratio:1!important;border-radius:50%!important;box-sizing:border-box!important;overflow:hidden!important}
+html body #main-content .stories-strip :is(.story-avatar,.story-own-photo)>.avatar{width:100%!important;height:100%!important;min-width:0!important;max-width:100%!important;margin:0!important}
+html body #main-content .pati-ig-profile .pati-ig-summary .pati-ig-avatar>.avatar{width:100%!important;height:100%!important;min-width:0!important;max-width:100%!important;aspect-ratio:1!important;border:0!important;overflow:hidden!important}
+html body #story-overlay .pati-story-activity-avatar>.avatar{width:100%!important;height:100%!important;min-width:0!important}
+</style>
 </body></html>
