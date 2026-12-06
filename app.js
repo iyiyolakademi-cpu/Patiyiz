@@ -2440,7 +2440,18 @@ function bucheeStoryInteraction(story,kind){
 function showStoryFrame(){const root=document.getElementById('story-overlay'),x=storyItems[storyIndex];if(!root||!x)return;clearTimeout(storyTimer);patiPauseStoryBackgroundMedia();const user=profile(x.author_id);const storyGroupItems=storyItems.filter(s=>s.author_id===x.author_id);const storyGroupIndex=storyGroupItems.findIndex(s=>s.id===x.id);const activeStory=Date.parse(x.expires_at)>Date.now();if(!x.pati_pet_highlight&&activeStory){patiStorySeen(x);recordStoryView(x);}root.dataset.audience=x.audience==='close_friends'?'close_friends':'everyone';root.classList.toggle('pati-story-own',x.author_id===me.id);root.classList.toggle('pati-story-has-source',!!x.shared_post_id);root.innerHTML='<div class="story-player"><div class="story-progress">'+storyGroupItems.map((_,i)=>'<span class="story-track"><span class="'+(i===storyGroupIndex?'story-playing':'')+'" style="width:'+(i<storyGroupIndex?'100':'0')+'%"></span></span>').join('')+'</div><div class="story-player-head">'+avatar(user,'s')+'<span class="pati-story-owner-name"><span class="pati-story-owner-top"><strong>'+displayName(user)+'</strong>'+patiStoryPublishedTime(x)+'</span>'+(x.audience==='close_friends'?'<span class="pati-story-close-friends-label">★ Yakın Arkadaşlar</span>':'')+'</span><button data-action="story-close" aria-label="Kapat" class="story-close">×</button></div>'+(x.shared_post_id?patiStorySharedPostCard(x):x.video_url?'<video class="story-big-video'+(x.selfie_mirrored?' pati-selfie-mirrored':'')+'" src="'+esc(x.video_url)+'" poster="'+esc(x.image_url||'')+'"'+(patiyizStorySoundEnabled?'':' muted')+' autoplay playsinline preload="auto" aria-label="Video hikâyesi"></video><button type="button" class="pati-story-sound" data-action="story-sound" aria-label="'+(patiyizStorySoundEnabled?'Hikâye sesini kapat':'Hikâye sesini aç')+'">'+(patiyizStorySoundEnabled?'Ses kapat':'Ses aç')+'</button>':x.image_url?'<img class="story-big-photo" src="'+esc(x.image_url)+'" alt="Hikâye">':'<div class="pati-story-no-photo">Medya dosyası kullanılamıyor.</div>')+(x.caption&&!x.shared_post_id?'<p class="story-caption">'+esc(x.caption)+'</p>':'')+'<button class="story-hit prev" data-action="story-prev" aria-label="Önceki"></button><button class="story-hit next" data-action="story-next" aria-label="Sonraki"></button>'+(x.pati_pet_highlight?'<span class="pati-saved-story-label">Hayvan fotoğrafı</span>':x.author_id===me.id?'<button type="button" class="story-delete" data-action="story-delete" data-id="'+esc(x.id)+'" aria-label="Hikâyeyi sil">'+ico('trash')+' <span>Sil</span></button><button type="button" class="story-viewers-button pati-story-viewer-preview" data-action="story-viewers" aria-label="Hikâye hareketlerini aç"><span class="pati-story-viewer-preview-label">Hareketler</span></button>':activeStory?'<button class="pati-story-like" data-action="story-like" data-id="'+esc(x.id)+'" aria-label="Hikâyeyi beğen">♡</button>':'')+'<div id="story-viewers-sheet" class="story-viewers-sheet" hidden></div></div>';
  // Place the story sound control immediately before the X in the actual header.
  // The old absolute 42px top offset floated above and left of the X on iPhone PWAs.
- if(!x.pati_pet_highlight&&activeStory&&x.author_id!==me.id)void syncStoryLike(x.id);
+ if(!x.pati_pet_highlight&&activeStory&&x.author_id!==me.id){
+  const likeButton=root.querySelector('.pati-story-like');
+  if(likeButton){
+   likeButton.type='button';
+   // The reply form stops click bubbling in demo mode. Handle the heart directly.
+   likeButton.addEventListener('click',event=>{
+    event.preventDefault();event.stopPropagation();
+    void toggleStoryLike(x.id);
+   });
+  }
+  void syncStoryLike(x.id);
+ }
  const playerHead=root.querySelector('.story-player-head');
  const soundButton=root.querySelector('.story-player > .pati-story-sound');
  const closeButton=playerHead?.querySelector('.story-close');
@@ -2500,6 +2511,7 @@ function bucheePaintStoryLike(btn,liked){
  const color=liked?'#ff3040':'#ffffff';
  btn.style.setProperty('color',color,'important');
  btn.style.setProperty('-webkit-text-fill-color',color,'important');
+ btn.type='button';btn.style.setProperty('pointer-events','auto','important');
  btn.innerHTML='<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" style="display:block;pointer-events:none;flex:none"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z" style="fill:'+(liked?color:'none')+' !important;stroke:'+color+' !important;stroke-width:1.9;stroke-linejoin:round"/></svg>';
 }
 async function syncStoryLike(id){
