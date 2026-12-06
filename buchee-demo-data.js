@@ -292,6 +292,15 @@ function bucheeDemoRpc(tables,name,args={}) {
   for(const row of records)counts.set(row.post_id,(counts.get(row.post_id)||0)+1);
   return counts;
  };
+ if(name==='patiyiz_post_engagement_counts'){
+  const unique=(rows,key)=>new Set(rows.map(row=>row[key]).filter(Boolean)).size;
+  return bucheeDemoQuery((args.p_post_ids||[]).slice(0,40).filter(id=>tables.posts.some(post=>post.id===id)).map(post_id=>({
+   post_id,
+   saved_count:unique(tables.post_saves.filter(row=>row.post_id===post_id),'user_id'),
+   repost_count:unique(tables.patiyiz_reposts.filter(row=>row.post_id===post_id),'user_id'),
+   sent_count:unique(tables.messages.filter(row=>String(row.body||'').startsWith('📨 Paylaşım: ')&&String(row.body).endsWith('#post-'+post_id)),'sender_id')
+  })));
+ }
  if(name==='patiyiz_feed_post_counts'){
   const likes=countByPost(tables.post_likes),comments=countByPost(tables.comments);
   return bucheeDemoQuery(args.p_post_ids.map(post_id=>({post_id,like_count:likes.get(post_id)||0,comment_count:comments.get(post_id)||0})));
